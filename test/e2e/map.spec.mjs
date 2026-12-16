@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { goToStep } from './steps.mjs';
 
 async function searchLisbon(page) {
   await page.goto('/');
@@ -37,6 +38,8 @@ test.describe('results map', () => {
     await expect(map.locator('[data-offer-id^="lisbon-fl-"]')).toHaveCount(0);
 
     const target = offerIds[0];
+    await goToStep(page, 'hotel');
+    await expect(map).toHaveAttribute('data-step', 'hotel');
     await page.locator(`[data-testid="result-item"][data-offer-id="${target}"]`).click();
     await expect(map.locator('.marker-active')).toHaveCount(1);
     await expect(map.locator(`.marker-active [data-offer-id="${target}"]`)).toHaveCount(1);
