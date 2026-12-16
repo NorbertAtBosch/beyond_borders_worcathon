@@ -79,3 +79,19 @@ test('browser routes through APP_PROXY_URL', async (t) => {
     await proxy.close();
   }
 });
+
+test('javaScriptEnabled:false runs no page script and records no violation', async (t) => {
+  if (skip) return t.skip(skip);
+  const b = createReadOnlyBrowser({ allowHosts: ['127.0.0.1'], javaScriptEnabled: false, locale: 'en-US' });
+  try {
+    const html = await b.withPage(async (page) => {
+      await page.goto(`${base()}/fetch-post`);
+      await settle(page);
+      return page.content();
+    });
+    assert.ok(html.includes('<'), 'page HTML is readable');
+    assert.ok(!site.log.some((l) => l.startsWith('POST')), site.log.join(', '));
+  } finally {
+    await b.close();
+  }
+});

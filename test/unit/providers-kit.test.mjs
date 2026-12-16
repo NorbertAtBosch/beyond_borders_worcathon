@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parsePrice, makeOfferId, buildOffer, createThrottle, createCache, throwIfAborted,
+  PROVIDER_ERROR_CODES, providerError, classifyLanding, createCooldown,
 } from '../../server/search/real/kit.mjs';
 import { assertOffer } from '../../server/search/SearchAdapter.mjs';
 
@@ -86,4 +87,72 @@ test('throwIfAborted throws code aborted', () => {
   assert.doesNotThrow(() => throwIfAborted(new AbortController().signal));
   const ac = new AbortController(); ac.abort();
   assert.throws(() => throwIfAborted(ac.signal), (e) => e.code === 'aborted');
+});
+
+const base = {
+  providerId: 'p', status: 200, finalUrl: 'https://www.example.com/x', html: '<html>ok</html>',
+  allowHosts: ['example.com'], consentHosts: ['consent.example.org'],
+  blockMarkers: [/captcha-delivery\.com/, /\bdatadome\b/i, /unusual traffic/i],
+  consentMarkers: [/before you continue/i],
+};
+
+test('providerError carries code and providerId', () => {
+  const e = providerError('p', 'blocked', 'nope');
+  assert.equal(e.code, 'blocked');
+  assert.equal(e.providerId, 'p');
+  assert.equal(e.message, 'p: nope');
+  assert.ok(PROVIDER_ERROR_CODES.includes('rate_limited'));
+  assert.ok(Object.isFrozen(PROVIDER_ERROR_CODES));
+});
+
+test('classifyLanding: consent host redirect → consent_required', () => {
+  const e = classifyLanding({ ...base, finalUrl: 'https://consent.example.org/m' });
+  assert.equal(e.code, 'consent_required');
+});
+
+test('classifyLanding: consent marker → consent_required', () => {
+  assert.equal(classifyLanding({ ...base, html: 'Before you continue' }).code, 'consent_required');
+});
+
+test('classifyLanding: captcha marker or 403 → blocked', () => {
+  assert.equal(classifyLanding({ ...base, html: 'x captcha-delivery.com' }).code, 'blocked');
+  assert.equal(classifyLanding({ ...base, status: 403 }).code, 'blocked');
+});
+
+test('classifyLanding: 429 → rate_limited', () => {
+  assert.equal(classifyLanding({ ...base, status: 429 }).code, 'rate_limited');
+});
+
+test('classifyLanding: foreign final host → blocked', () => {
+  const e = classifyLanding({ ...base, finalUrl: 'https://evilexample.com/' });
+  assert.equal(e.code, 'blocked');
+  assert.match(e.message, /redirected to evilexample\.com/);
+  assert.equal(classifyLanding({ ...base, finalUrl: 'https://a.example.com/' }), null);
+});
+
+test('classifyLanding: 500 → upstream_unavailable', () => {
+  assert.equal(classifyLanding({ ...base, status: 500 }).code, 'upstream_unavailable');
+  assert.equal(classifyLanding({ ...base, status: 410 }).code, 'upstream_unavailable');
+});
+
+test('classifyLanding: 404 → empty', () => {
+  assert.deepEqual(classifyLanding({ ...base, status: 404 }), { empty: true });
+});
+
+test('classifyLanding: 200 clean → null', () => {
+  assert.equal(classifyLanding(base), null);
+});
+
+test('createCooldown rethrows within window, clears after', () => {
+  let t = 1000;
+  const cd = createCooldown({ ms: 100, now: () => t });
+  assert.equal(cd.check(), null);
+  cd.trip(providerError('p', 'upstream_unavailable', 'x'));
+  assert.equal(cd.check(), null);
+  const err = providerError('p', 'blocked', 'x');
+  cd.trip(err);
+  t = 1099;
+  assert.equal(cd.check(), err);
+  t = 1100;
+  assert.equal(cd.check(), null);
 });

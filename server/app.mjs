@@ -7,6 +7,8 @@ import { createAgentRoutes } from './routes/agent.mjs';
 import { createSearchRoutes } from './routes/search.mjs';
 import { createGeocodeRoutes } from './routes/geocode.mjs';
 import { createBookingRoutes } from './routes/booking.mjs';
+import { providerIds } from './search/registry.mjs';
+import { termsExceptions } from './search/real/termsGate.mjs';
 
 /** The only address the server ever binds to. */
 export const HOST = '127.0.0.1';
@@ -85,12 +87,10 @@ function claudeCliStatus() {
   return 'missing';
 }
 
-function providerList() {
-  const list = (process.env.TRAVEL_PROVIDERS || 'fixture')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return list.length ? list : ['fixture'];
+/** Mirrors loadFallback without building the adapter. */
+function healthFallback(providers) {
+  const v = (process.env.TRAVEL_FALLBACK || 'fixture').trim() || 'fixture';
+  return v === 'fixture' && !providers.includes('fixture') ? 'fixture' : null;
 }
 
 /**
@@ -109,13 +109,13 @@ export function startServer(port, deps) {
 
 /**
  * Build the HTTP server (not yet listening).
- * @param {{agentRuntime?: any, adapters?: any, geocoder?: any, bookingService?: any}} [deps]
+ * @param {{agentRuntime?: any, adapters?: any, fallback?: any, geocoder?: any, bookingService?: any}} [deps]
  * @returns {http.Server}
  */
-export function createApp({ agentRuntime, adapters, geocoder, bookingService } = {}) {
+export function createApp({ agentRuntime, adapters, fallback, geocoder, bookingService } = {}) {
   const routes = [
     createAgentRoutes({ agentRuntime }),
-    createSearchRoutes({ adapters }),
+    createSearchRoutes({ adapters, fallback }),
     createGeocodeRoutes({ geocoder }),
     createBookingRoutes({ bookingService }),
   ];
@@ -129,7 +129,15 @@ export function createApp({ agentRuntime, adapters, geocoder, bookingService } =
       }
 
       if (req.method === 'GET' && url.pathname === '/api/health') {
-        return sendJson(res, 200, { ok: true, claudeCli: claudeCliStatus(), providers: providerList() });
+        const providers = providerIds(process.env);
+        const excepted = new Set(termsExceptions().map((e) => e.providerId));
+        return sendJson(res, 200, {
+          ok: true,
+          claudeCli: claudeCliStatus(),
+          providers,
+          fallback: healthFallback(providers),
+          termsExceptions: providers.filter((id) => excepted.has(id)),
+        });
       }
 
       for (const route of routes) {

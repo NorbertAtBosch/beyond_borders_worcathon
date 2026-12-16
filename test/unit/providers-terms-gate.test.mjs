@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TERMS_REGISTRY, assertTermsAllowed, allowedHosts, PROVIDER_USER_AGENT, TERMS_RECIPE,
+  TERMS_REGISTRY, assertTermsAllowed, allowedHosts, PROVIDER_USER_AGENT, TERMS_RECIPE, VERDICTS, termsExceptions,
 } from '../../server/search/real/termsGate.mjs';
 
 const good = {
@@ -36,4 +36,73 @@ test('wikivoyage passes and hosts match', () => {
 test('user agent is generic; recipe present', () => {
   assert.ok(!PROVIDER_USER_AGENT.includes('@'));
   assert.ok(TERMS_RECIPE.length >= 7 && TERMS_RECIPE.every((s) => typeof s === 'string'));
+});
+
+const exc = {
+  acceptedBy: 'product owner', acceptedOn: '2026-12-16', reason: 'r', mitigations: ['m'],
+};
+const restricted = { ...good, verdict: 'restricted', termsSummary: 'quote', ownerException: exc };
+
+test('VERDICTS lists the three verdicts', () => {
+  assert.deepEqual([...VERDICTS], ['allowed', 'restricted', 'blocked']);
+});
+
+test('restricted without ownerException throws', () => {
+  const e = { ...restricted }; delete e.ownerException;
+  assert.throws(() => assertTermsAllowed('x', [e]), /verdict restricted without owner exception/);
+});
+
+test('restricted with valid exception passes', () => {
+  assert.equal(assertTermsAllowed('x', [restricted]).providerId, 'x');
+});
+
+test('restricted with incomplete ownerException throws per field', () => {
+  const cases = {
+    acceptedBy: { ...exc, acceptedBy: '' },
+    acceptedOn: { ...exc, acceptedOn: '16/12/2026' },
+    reason: { ...exc, reason: '' },
+    mitigations: { ...exc, mitigations: [] },
+  };
+  for (const [f, ownerException] of Object.entries(cases)) {
+    assert.throws(
+      () => assertTermsAllowed('x', [{ ...restricted, ownerException }]),
+      (err) => err.code === 'terms_not_cleared' && err.message.includes(`incomplete owner exception: ${f}`),
+      f,
+    );
+  }
+});
+
+test('restricted requires termsSummary', () => {
+  assert.throws(() => assertTermsAllowed('x', [{ ...restricted, termsSummary: '' }]), { code: 'terms_not_cleared' });
+});
+
+test('unknown verdict throws', () => {
+  assert.throws(() => assertTermsAllowed('x', [{ ...good, verdict: 'maybe' }]), /verdict maybe/);
+});
+
+test('google-flights and tripadvisor pass only through their owner exception', () => {
+  for (const id of ['google-flights', 'tripadvisor']) {
+    const e = assertTermsAllowed(id);
+    assert.equal(e.verdict, 'restricted');
+    assert.ok(Object.isFrozen(e.ownerException));
+    assert.equal(e.ownerException.reason, 'product owner chose these sites for a local personal prototype');
+    const m = e.ownerException.mitigations.join('|');
+    assert.ok(m.includes('no consent click') && m.includes('GET only'));
+    assert.match(e.reviewedOn, /^\d{4}-\d{2}-\d{2}$/);
+    const stripped = { ...e }; delete stripped.ownerException;
+    assert.throws(() => assertTermsAllowed(id, [stripped]), { code: 'terms_not_cleared' });
+  }
+  assert.deepEqual(allowedHosts('tripadvisor'), ['www.tripadvisor.com']);
+  assert.equal(assertTermsAllowed('wikidata').verdict, 'allowed');
+});
+
+test('termsExceptions lists exactly the restricted providers', () => {
+  const list = termsExceptions();
+  assert.deepEqual(list.map((x) => x.providerId).sort(), ['google-flights', 'tripadvisor']);
+  assert.ok(list.every((x) => x.reason && x.mitigations.length));
+});
+
+test('recipe mentions restricted and ownerException', () => {
+  const r = TERMS_RECIPE.join('\n');
+  assert.ok(r.includes('restricted') && r.includes('ownerException'));
 });

@@ -1,6 +1,6 @@
 # Travel agent prototype
 
-A local web app: describe a trip, the Claude CLI turns it into a structured request, fixture search results appear on a map, and "Book" creates a **simulated** booking only. No real payment or sign-in happens.
+A local web app: describe a trip, the Claude CLI turns it into a structured request, search results from real travel sites (with labelled sample data as a fallback) appear on a map, and "Book" creates a **simulated** booking only. No real payment or sign-in happens.
 
 ## Start
 
@@ -24,7 +24,8 @@ The app listens on http://127.0.0.1:4173 only.
 | `CLAUDE_CMD` | `claude` | Claude CLI command |
 | `CLAUDE_MODEL` | CLI default | Model passed to the CLI |
 | `TRAVEL_AGENT_RUNTIME` | `claude` | `claude` or `fake` |
-| `TRAVEL_PROVIDERS` | `fixture` | Comma-separated search providers, e.g. `fixture,wikivoyage` |
+| `TRAVEL_PROVIDERS` | `google-flights,tripadvisor` | Comma-separated search providers; `fixture` and `wikivoyage` are also selectable |
+| `TRAVEL_FALLBACK` | `fixture` | Sample-data fallback when a real provider returns nothing: `fixture` or `none` |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
 | `NOMINATIM_URL` | public Nominatim | Geocoder base URL |
 | `APP_PROXY_URL` | unset (inherit) | Proxy for all outbound traffic (Claude CLI, geocoder, real providers); `host:port` or `http(s)://[user:pass@]host:port`. Overrides inherited `HTTPS_PROXY`/`HTTP_PROXY`. |
@@ -45,21 +46,49 @@ Or uncomment the example line in `start.cmd`. There is no default value.
 - Loopback is never proxied: the CLI and the browser get `NO_PROXY=localhost,127.0.0.1`, and a loopback `NOMINATIM_URL` skips the proxy.
 - An invalid value (other scheme, no port, bad port, a path) logs a warning and falls back to the inherited proxy environment. SOCKS proxies are not supported.
 - Credentials (`http://user:pass@host:port`) are accepted and redacted in logs and responses.
+- The Chromium of the real providers uses `APP_PROXY_URL` at launch, including the Wikidata lookup.
 - At startup the log shows `[proxy] using APP_PROXY_URL http://localhost:3128 (NO_PROXY=localhost,127.0.0.1)`.
 
-## Real providers
+## Real providers and terms gate
 
-Set `TRAVEL_PROVIDERS=fixture,wikivoyage` to add the Wikivoyage activities provider. The default stays `fixture`.
+`TRAVEL_PROVIDERS` defaults to `google-flights,tripadvisor`. Add `wikivoyage` (activities) or `fixture` with a comma, e.g. `TRAVEL_PROVIDERS=google-flights,tripadvisor,wikivoyage`.
 
-- Real providers are read-only: they only issue GET requests, and any other request is blocked.
-- Offers without a price are skipped, and sites that need a cookie-consent click are excluded (they report `consent_required`).
+| Provider id | Kinds | What it reads | Known limitations |
+| --- | --- | --- | --- |
+| `google-flights` | flights | Server-rendered HTML of `www.google.com/travel/flights?q=...` | EU visitors are redirected to a consent wall: `consent_required`. Results loaded only by script: `upstream_unavailable`. The trip needs an origin, otherwise the provider is skipped. |
+| `tripadvisor` | hotels, activities | Hotel and attraction list pages for the destination | DataDome answers bots with a CAPTCHA: `blocked`. The destination's geo id comes from Wikidata property P3134. Sponsored (ad) listings are excluded. |
+| `wikivoyage` | activities | Wikivoyage article listings (CC BY-SA 4.0) | Few listings carry a price; unpriced ones are skipped. |
+
+Common rules:
+
+- Real providers are read-only: GET requests only, any other request is blocked.
+- Offers without a price are skipped. The app never clicks a consent wall or solves a CAPTCHA.
 - Attribution is required: each offer carries `details.attribution`, which the chat UI shows. Keep it.
 
-To add a site (flights and hotels only after a named site passes the terms gate):
+Error codes are reported per provider. The chat shows a "Some providers could not be searched" notice naming each provider and its cause: `consent_required` (cookie consent first), `blocked` (bot check), `upstream_unavailable` (no results right now), `rate_limited`, `adapter_timeout`, `read_only_violation`, `browser_missing` (run `npx playwright install chromium`) and `terms_not_cleared`. Any other failure shows a generic "failed".
 
-1. Run the site through the terms gate (`server/search/real/termsGate.mjs`) and proceed only if it passes.
-2. Build the adapter in `server/search/real/` with the shared kit, and test it with the adapter contract and a saved fixture page.
-3. Register its factory in `server/search/real/index.mjs`.
+Fallback: when a real provider serves a kind (flights, hotels, activities) but no real offer of that kind came back, labelled sample offers from the `TRAVEL_FALLBACK` provider fill it in. They carry `details.sampleData` and the chat shows "Sample data: ... made-up offers, not from a real site". With `TRAVEL_FALLBACK=none` nothing is filled in. There is no fallback when `fixture` is itself a provider. A failing fallback never fails the search.
+
+Parsers are unverified against live markup. The Google Flights results page and the Tripadvisor hotel and attraction pages could not be recorded (consent wall, CAPTCHA), so those fixtures are SYNTHETIC; only the consent redirect, the DataDome 403 page and the Wikidata responses are recorded. Replace them with pages saved from your own browser.
+
+### Terms exceptions
+
+Both sites' terms restrict automated access. They run under a recorded owner exception in `TERMS_REGISTRY` (`server/search/real/termsGate.mjs`).
+
+| Provider | Verdict | Reviewed on | What the terms say | Accepted by and reason | Mitigations |
+| --- | --- | --- | --- | --- | --- |
+| `google-flights` | restricted | 2026-12-16 | Google's terms forbid using automated means to access content in violation of machine-readable instructions such as robots.txt. `/travel/flights/search`, `/s/` and `/booking` are disallowed; `/travel/flights?q=` is not. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Read-only (GET only, JavaScript disabled, no form or POST); throttled to one page every 3 s per provider; cached 30 min per search with a 10 min cool-down after a block; no login, no cookies kept, no consent click, no CAPTCHA solving, no stealth or bot-detection bypass; honest user agent; robots.txt-disallowed paths never requested; labelled sample-data fallback when blocked |
+| `tripadvisor` | restricted | 2026-12-16 | Tripadvisor's terms forbid robots, spiders, scrapers, AI systems or other automated means to access, copy or collect the Services without written permission, and violating robot exclusion headers. robots.txt disallows `/Search`, `/data` and partner paths; `/Hotels-g...` and `/Attractions-g...` are not disallowed. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Same as Google Flights |
+
+`wikivoyage` and `wikidata` have verdict `allowed` (open licences) and need no exception.
+
+To add a site:
+
+1. Read its terms and robots.txt. If they permit automated read access, the verdict is `allowed`.
+2. If they restrict it, the verdict is `restricted` and the site may run only with an `ownerException` in its `TERMS_REGISTRY` entry naming who accepted it (`acceptedBy`), when (`acceptedOn`), why (`reason`) and the `mitigations`. Never mark a restricted site `allowed`. `blocked` is never usable. The gate throws `terms_not_cleared` otherwise.
+3. The site must not need a login or a consent click. Use GET only, and skip offers without a price.
+4. Add the `TERMS_REGISTRY` entry (verdict, license, attribution, reviewedOn), then build the adapter in `server/search/real/` with the shared kit.
+5. Add a recorded fixture and tests with the adapter contract, and register the factory in `server/search/real/index.mjs`.
 
 ## Manual check with the real Claude CLI
 
@@ -68,7 +97,7 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 1. Run `start.cmd` and open http://127.0.0.1:4173.
 2. Type "a weekend in Vienna" and send.
 3. Expect clarifying questions (dates, travellers). Answer them and send.
-4. Expect a trip summary; press Search and expect flight, hotel and activity results with markers on the map.
+4. Expect a trip summary; press Search and expect flight, hotel and activity results with markers on the map. With the default providers, expect a "Some providers could not be searched" notice from the EU; sample data fills in.
 5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
 

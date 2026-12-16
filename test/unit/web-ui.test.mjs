@@ -132,3 +132,21 @@ test('buildItinerary groups by day, sorts, keeps undated last, drops nothing', (
   assert.equal(days.reduce((n, d) => n + d.items.length, 0), offers.length);
   assert.deepEqual(buildItinerary([]), []);
 });
+
+test('providerNotices names each failing provider and labels sample data', async () => {
+  const { providerNotices, isSample } = await import('../../web/components/providerNotice.js');
+  const n = providerNotices({
+    errors: [
+      { providerId: 'google-flights', label: 'Google Flights', code: 'consent_required', message: 'x' },
+      { providerId: 'tripadvisor', code: 'weird', message: 'y' },
+    ],
+    fallback: { providerId: 'fixture', label: 'Sample', kinds: ['flight', 'hotel'], reasons: [] },
+  });
+  assert.match(n.failures[0].text, /^Google Flights: asks for cookie consent/);
+  assert.equal(n.failures[1].text, 'tripadvisor: failed.');
+  assert.match(n.sample.text, /flights and hotels/);
+  assert.deepEqual(providerNotices({ offers: [], errors: [], fallback: null }), { failures: [], sample: null });
+  assert.equal(isSample({ providerId: 'fixture' }), true);
+  assert.equal(isSample({ providerId: 'x', details: { sampleData: true } }), true);
+  assert.equal(isSample({ providerId: 'google-flights', details: {} }), false);
+});

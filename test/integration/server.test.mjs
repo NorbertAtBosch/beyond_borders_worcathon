@@ -5,8 +5,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HOST, startServer } from '../../server/app.mjs';
+import { createFixtureAdapter } from '../../server/search/fixtureAdapter.mjs';
 import { createGeocoder } from '../../server/geo/nominatim.mjs';
 import { resolveProxyConfig } from '../../server/net/proxy.mjs';
+
+// Keep this suite off real travel sites whatever the default provider becomes.
+process.env.TRAVEL_PROVIDERS = 'fixture';
 
 let server;
 let base;
@@ -60,6 +64,28 @@ test('GET /api/health returns the documented shape', async () => {
   assert.ok(['found', 'missing'].includes(body.claudeCli));
   assert.ok(Array.isArray(body.providers));
   assert.ok(body.providers.includes('fixture'));
+  assert.equal(body.fallback, null);
+  assert.deepEqual(body.termsExceptions, []);
+});
+
+test('POST /api/search with a failing fake adapter returns errors with label and a labelled fallback', async () => {
+  const failing = { id: 'flaky', label: 'Flaky Flights', kinds: ['flight'], search: async () => { throw Object.assign(new Error('down'), { code: 'blocked' }); } };
+  const srv = await startServer(0, { adapters: [failing], fallback: createFixtureAdapter() });
+  try {
+    const port = srv.address().port;
+    const request = { destination: 'Lisbon', startDate: '2027-05-01', endDate: '2027-05-05', travellers: { adults: 1, children: 0 }, interests: [] };
+    const res = await fetch(`http://127.0.0.1:${port}/api/search`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ request }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.errors.map((e) => [e.providerId, e.label, e.code]), [['flaky', 'Flaky Flights', 'blocked']]);
+    assert.deepEqual(body.fallback.kinds, ['flight']);
+    assert.ok(body.offers.length > 0);
+    assert.ok(body.offers.every((o) => o.kind === 'flight' && o.details.sampleData === true));
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
 });
 
 test('serves index.html', async () => {
