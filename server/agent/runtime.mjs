@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { buildPrompt } from './prompt.mjs';
-import { validateAgentTurn } from './schema.mjs';
+import { buildPrompt, buildFactsPrompt } from './prompt.mjs';
+import { validateAgentTurn, validateDestinationFacts } from './schema.mjs';
 import { resolveProxyConfig, buildChildEnv } from '../net/proxy.mjs';
 
 /** Error raised by agent runtimes; `code` is one of the documented codes. */
@@ -257,32 +257,49 @@ export function createClaudeRuntime({
   command = process.env.CLAUDE_CMD || 'claude',
   model = process.env.CLAUDE_MODEL,
   timeoutMs = 120000,
+  factsTimeoutMs = 45000,
   proxy = resolveProxyConfig(process.env),
 } = {}) {
   const childEnv = buildChildEnv(process.env, proxy);
-  return {
-    async turn(conversation) {
-      let retryError;
-      let lastText = '';
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const text = await runCli(command, model, timeoutMs, buildPrompt(conversation, retryError), childEnv);
-        lastText = text;
-        let parsed;
-        for (const candidate of extractJsonCandidates(text)) {
-          try {
-            const v = JSON.parse(candidate);
-            if (v && typeof v === 'object' && 'kind' in v) { parsed = v; break; }
-          } catch { /* try the next candidate */ }
-        }
-        const verdict = parsed === undefined
-          ? { ok: false, errors: ['no JSON object found in reply'] }
-          : validateAgentTurn(parsed);
-        if (verdict.ok) return verdict.value;
-        retryError = verdict.errors.join('; ');
-        console.error(`[agent] reply rejected (attempt ${attempt + 1}/2): ${retryError} | reply: ${clip(text, 1000)}`);
+
+  async function runValidated({ makePrompt, accept, validate, label, timeoutMs: limit }) {
+    let retryError;
+    let lastText = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const text = await runCli(command, model, limit, makePrompt(retryError), childEnv);
+      lastText = text;
+      let parsed;
+      for (const candidate of extractJsonCandidates(text)) {
+        try {
+          const v = JSON.parse(candidate);
+          if (v && typeof v === 'object' && accept(v)) { parsed = v; break; }
+        } catch { /* try the next candidate */ }
       }
-      throw new AgentError('agent_invalid_output', retryError,
-        { detail: `errors: ${retryError} | last reply: ${clip(lastText, 1000)}` });
-    },
+      const verdict = parsed === undefined
+        ? { ok: false, errors: ['no JSON object found in reply'] }
+        : validate(parsed);
+      if (verdict.ok) return verdict.value;
+      retryError = verdict.errors.join('; ');
+      console.error(`[agent] ${label ? `${label} ` : ''}reply rejected (attempt ${attempt + 1}/2): ${retryError} | reply: ${clip(text, 1000)}`);
+    }
+    throw new AgentError('agent_invalid_output', retryError,
+      { detail: `errors: ${retryError} | last reply: ${clip(lastText, 1000)}` });
+  }
+
+  return {
+    turn: (conversation) => runValidated({
+      makePrompt: (retryError) => buildPrompt(conversation, retryError),
+      accept: (v) => 'kind' in v,
+      validate: validateAgentTurn,
+      label: '',
+      timeoutMs,
+    }),
+    facts: ({ destination, grounding }) => runValidated({
+      makePrompt: (retryError) => buildFactsPrompt({ destination, grounding }, retryError),
+      accept: (v) => Array.isArray(v?.facts),
+      validate: validateDestinationFacts,
+      label: 'facts',
+      timeoutMs: factsTimeoutMs,
+    }),
   };
 }

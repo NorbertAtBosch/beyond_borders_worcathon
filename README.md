@@ -28,6 +28,7 @@ The app listens on http://127.0.0.1:4173 only.
 | `TRAVEL_FALLBACK` | `fixture` | Sample-data fallback when a real provider returns nothing: `fixture` or `none` |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
 | `TRAVEL_PHOTOS` | `wikimedia` | `wikimedia`, `fixture` (offline sample: Porto only) or `off` (always SVG art) |
+| `TRAVEL_FACTS_GROUNDING` | `wikipedia` | `wikipedia` (ground destination facts on the English Wikipedia history extract) or `off` |
 | `NOMINATIM_URL` | public Nominatim | Geocoder base URL |
 | `APP_PROXY_URL` | unset (inherit) | Proxy for all outbound traffic (Claude CLI, geocoder, real providers); `host:port` or `http(s)://[user:pass@]host:port`. Overrides inherited `HTTPS_PROXY`/`HTTP_PROXY`. |
 
@@ -42,7 +43,7 @@ npm start
 
 Or uncomment the example line in `start.cmd`. There is no default value.
 
-- It covers the outbound paths: the `claude` CLI child, the Nominatim geocoder, destination photos (Wikipedia/Wikimedia Commons) and the Playwright browser of the real providers.
+- It covers the outbound paths: the `claude` CLI child, the Nominatim geocoder, destination photos (Wikipedia/Wikimedia Commons), destination facts (Wikipedia history extract) and the Playwright browser of the real providers.
 - Server-side HTTP goes through `server/net/outboundFetch.mjs` (allow-listed hosts, GET only, timeout, size cap).
 - It replaces the inherited `HTTPS_PROXY`, `HTTP_PROXY` and their lower-case forms. `ALL_PROXY` is left untouched.
 - Loopback is never proxied: the CLI and the browser get `NO_PROXY=localhost,127.0.0.1`, and a loopback `NOMINATIM_URL` skips the proxy.
@@ -113,7 +114,8 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). With the default providers, expect a "Some providers could not be searched" notice from the EU; sample data fills in.
 5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
-7. Optional: click the microphone, accept the notice, say "a weekend in Vienna"; the words appear in the input. Tick "Send when I stop speaking" to send by voice.
+7. After booking, the bell shows 1 unread; the notification fills in AI-written facts.
+8. Optional: click the microphone, accept the notice, say "a weekend in Vienna"; the words appear in the input. Tick "Send when I stop speaking" to send by voice.
 
 ### Troubleshooting the agent
 
@@ -128,6 +130,16 @@ When a turn fails, the server log has one line, `[agent] turn failed: code=<code
 - `cli_error` or no reason: read the detail in the log.
 
 A reply the app cannot parse is logged as `[agent] reply rejected …` with the start of the reply.
+
+## Notifications
+
+The bell in the app bar opens the notification centre: an unread count, a list, mark as read and clear.
+
+- Notifications are stored in localStorage under `bb.notifications.v1`, in this browser only. The newest 50 are kept.
+- After a booking a "Trip booked" notification appears at once (destination, dates and the `SIM-` reference). The booking is simulated, and so is the notification.
+- The notification is then filled in place with 3 to 5 historical facts about the destination. The Claude CLI writes them, they are labelled AI-written, and they are optionally grounded on the English Wikipedia history extract (`TRAVEL_FACTS_GROUNDING`), fetched through the app proxy.
+- Facts never block or fail a booking: if they cannot be fetched, the notification stays without them.
+- For developers: `notify({kind, title, body, facts})` adds a notification.
 
 ## Destination photos
 

@@ -1,6 +1,8 @@
 import { mountChat } from './chat.js';
 import { mountDashboard } from './dashboard.js';
 import { initThemeToggle } from './theme.js';
+import { mountNotificationBell } from './components/notificationBell.js';
+import { resumePendingFacts } from './notifyBooking.js';
 
 const view = document.getElementById('view');
 
@@ -28,5 +30,11 @@ function route() {
 }
 
 initThemeToggle(document.querySelector('[data-theme-toggle]'), { root: document.documentElement, storage: safeLocalStorage() });
+try {
+  mountNotificationBell(document.querySelector('[data-notifications]'));
+  resumePendingFacts();
+} catch {
+  // a notification failure must never stop routing
+}
 window.addEventListener('hashchange', route);
 route();
