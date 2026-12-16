@@ -1,0 +1,82 @@
+import { test, before, after } from 'node:test';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { HOST, startServer } from '../../server/app.mjs';
+
+let server;
+let base;
+
+before(async () => {
+  server = await startServer(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(() => new Promise((r) => server.close(r)));
+
+test('startServer binds to 127.0.0.1 only', () => {
+  assert.equal(HOST, '127.0.0.1');
+  assert.equal(server.address().address, '127.0.0.1');
+});
+
+function rawRequest(method, headers, body) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: server.address().port, path: '/api/agent/turn', method, headers }, (res) => {
+      let data = '';
+      res.on('data', (d) => { data += d; });
+      res.on('end', () => resolve({ status: res.statusCode, body: data }));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+test('foreign Host header is refused (DNS rebinding)', async () => {
+  const r = await rawRequest('GET', { host: 'evil.example' });
+  assert.equal(r.status, 403);
+  assert.equal(JSON.parse(r.body).error, 'forbidden_origin');
+});
+
+test('POST must be JSON and same-origin', async () => {
+  const host = `127.0.0.1:${server.address().port}`;
+  const body = JSON.stringify({ conversation: [] });
+  const plain = await rawRequest('POST', { host, 'content-type': 'text/plain' }, body);
+  assert.equal(plain.status, 403);
+  const cross = await rawRequest('POST', { host, 'content-type': 'application/json', origin: 'http://evil.example' }, body);
+  assert.equal(cross.status, 403);
+  const ok = await rawRequest('POST', { host, 'content-type': 'application/json', origin: `http://${host}` }, body);
+  assert.equal(ok.status, 400); // passes the guard, fails conversation validation
+});
+
+test('GET /api/health returns the documented shape', async () => {
+  const res = await fetch(`${base}/api/health`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.ok(['found', 'missing'].includes(body.claudeCli));
+  assert.ok(Array.isArray(body.providers));
+  assert.ok(body.providers.includes('fixture'));
+});
+
+test('serves index.html', async () => {
+  const res = await fetch(`${base}/`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.match(await res.text(), /<main id="view">/);
+});
+
+test('serves leaflet assets', async () => {
+  const res = await fetch(`${base}/vendor/leaflet/leaflet.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /javascript/);
+});
+
+test('unknown API path returns 404 error shape', async () => {
+  const res = await fetch(`${base}/api/nope`);
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: 'not_found', message: 'No such endpoint.' });
+});
+
+test('path traversal is refused', async () => {
+  const res = await fetch(`${base}/vendor/leaflet/..%2F..%2Fpackage.json`);
+  assert.equal(res.status, 404);
+});

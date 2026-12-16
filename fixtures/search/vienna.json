@@ -1,0 +1,262 @@
+{
+  "destination": "Vienna",
+  "aliases": [
+    "Wien"
+  ],
+  "center": {
+    "lat": 48.2082,
+    "lon": 16.3738
+  },
+  "offers": [
+    {
+      "id": "vienna-fl-1",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Nordwind Air FRA to VIE",
+      "price": {
+        "amount": 89,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-flight",
+      "location": {
+        "name": "Vienna airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "VIE",
+        "departAt": "2030-01-10T07:15",
+        "arriveAt": "2030-01-10T10:05",
+        "carrier": "Nordwind Air",
+        "stops": 0
+      }
+    },
+    {
+      "id": "vienna-fl-2",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Alpen Jet FRA to VIE",
+      "price": {
+        "amount": 119,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Vienna airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "VIE",
+        "departAt": "2030-01-10T11:40",
+        "arriveAt": "2030-01-10T14:30",
+        "carrier": "Alpen Jet",
+        "stops": 0
+      }
+    },
+    {
+      "id": "vienna-fl-3",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Sunline Express FRA to VIE",
+      "price": {
+        "amount": 149,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Vienna airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "VIE",
+        "departAt": "2030-01-10T18:05",
+        "arriveAt": "2030-01-10T20:55",
+        "carrier": "Sunline Express",
+        "stops": 1
+      }
+    },
+    {
+      "id": "vienna-ho-1",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Ringstrasse Grand Stay",
+      "price": {
+        "amount": 160,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-hotel",
+      "location": {
+        "name": "Ringstrasse Grand Stay",
+        "lat": 48.2025,
+        "lon": 16.369
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.7,
+        "attribution": "Sample listing, made-up data"
+      }
+    },
+    {
+      "id": "vienna-ho-2",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Naschmarkt Boutique Hotel",
+      "price": {
+        "amount": 110,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-hotel",
+      "location": {
+        "name": "Naschmarkt Boutique Hotel",
+        "lat": 48.1986,
+        "lon": 16.3636
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.3
+      }
+    },
+    {
+      "id": "vienna-ho-3",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Prater Budget Rooms",
+      "price": {
+        "amount": 75,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Prater Budget Rooms",
+        "lat": 48.2166,
+        "lon": 16.404
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 3.8
+      }
+    },
+    {
+      "id": "vienna-ho-4",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Belvedere View Inn",
+      "price": {
+        "amount": 125,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Belvedere View Inn",
+        "lat": 48.1915,
+        "lon": 16.3805
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.4
+      }
+    },
+    {
+      "id": "vienna-ac-1",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Palace gardens tour",
+      "price": {
+        "amount": 22,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Palace gardens tour",
+        "lat": 48.1858,
+        "lon": 16.3122
+      },
+      "details": {
+        "date": "2030-01-11",
+        "durationHours": 3,
+        "attribution": "Sample listing, made-up data"
+      }
+    },
+    {
+      "id": "vienna-ac-2",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Opera house backstage",
+      "price": {
+        "amount": 20,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Opera house backstage",
+        "lat": 48.2031,
+        "lon": 16.3693
+      },
+      "details": {
+        "date": "2030-01-12",
+        "durationHours": 1
+      }
+    },
+    {
+      "id": "vienna-ac-3",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Coffeehouse history walk",
+      "price": {
+        "amount": 28,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Coffeehouse history walk",
+        "lat": 48.2082,
+        "lon": 16.3656
+      },
+      "details": {
+        "date": "2030-01-13",
+        "durationHours": 2
+      }
+    },
+    {
+      "id": "vienna-ac-4",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Danube bike ride",
+      "price": {
+        "amount": 25,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Danube bike ride",
+        "lat": 48.22,
+        "lon": 16.41
+      },
+      "details": {
+        "date": "2030-01-11",
+        "durationHours": 3
+      }
+    },
+    {
+      "id": "vienna-ac-5",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Classical concert evening",
+      "price": {
+        "amount": 50,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Classical concert evening",
+        "lat": 48.2005,
+        "lon": 16.3708
+      },
+      "details": {
+        "date": "2030-01-12",
+        "durationHours": 2
+      }
+    }
+  ]
+}

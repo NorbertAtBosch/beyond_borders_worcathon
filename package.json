@@ -1,0 +1,20 @@
+{
+  "name": "travel-agent-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.mjs --open",
+    "test": "node --test \"test/unit/*.test.mjs\" \"test/integration/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "fixtures:check": "node scripts/check-fixtures.mjs"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "playwright": "^1.49.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
