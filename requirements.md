@@ -34,7 +34,7 @@ Out of scope (prototype; roadmap unless stated):
 
 ## 4. User Flow
 1. The user types a travel request.
-2. The agent asks for missing information, using UI controls where possible (date picker, budget slider, preference selector).
+2. The agent fills in everything it can from the request. It derives or proposes dates, defaults to 1 adult and a 1000 EUR budget, and states those assumptions. It asks, using UI controls, only when something essential cannot be inferred.
 3. The agent presents 3 options: **cheapest, fastest/most convenient, best fit (balanced)**.
 4. The user selects one option and then explicitly confirms. The agent runs the simulated booking.
 5. The user sees the trip in the travel dashboard.
@@ -47,8 +47,8 @@ Out of scope (prototype; roadmap unless stated):
 - FR-3 Other details (name, home airport, preferences) come from a simple local profile or from questions to the user, stored locally. No payment data.
 
 ### 5.2 Clarification
-- FR-4 The agent extracts destination, dates, budget, accommodation preferences and traveller count (default 1) from the prompt.
-- FR-5 For each missing required field, the agent asks through a rich UI control, with free text as fallback. Required: destination, date range, budget.
+- FR-4 The agent extracts destination, origin, dates, trip length, budget, accommodation preferences, interests and traveller count from the prompt. Today's date is provided so relative dates resolve. Defaults: travellers 1 adult, 0 children; budget 1000 EUR; dates, when they cannot be derived, proposed as a concrete upcoming window (a weekend or about 4 nights, or the stated length). The ready summary states the assumptions so the user can correct them in a follow-up message.
+- FR-5 The agent asks a clarifying question, through a rich UI control with free text as fallback, only when an essential field can be neither inferred nor reasonably assumed. Destination, date range and budget are always present in the final request: dates and budget are filled by the defaults in FR-4, and the destination is filled per FR-6.
 - FR-6 If the user gives no location, the agent proposes a destination based on the stated travel goal, labelled as an assumption the user can change.
 
 ### 5.3 Proposal

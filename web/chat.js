@@ -204,7 +204,7 @@ export function mountChat(root) {
     return el('div', { className: 'hero-wrap' },
       el('section', { className: 'firstrun' },
         el('h1', { className: 'h-hero' }, "Describe a trip. We'll find the flights, the stay and things to do."),
-        el('p', { className: 'meta' }, 'Tell the agent where and when. It asks what it needs, then searches.'),
+        el('p', { className: 'meta' }, 'Tell the agent where and when. It fills in the rest itself, then searches.'),
         form,
         ...(extras.length ? [el('div', { className: 'voice-row' }, ...extras)] : []),
         examples,

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { buildPrompt, buildFactsPrompt } from './prompt.mjs';
-import { validateAgentTurn, validateDestinationFacts } from './schema.mjs';
+import { validateAgentTurn, normalizeAgentTurn, validateDestinationFacts } from './schema.mjs';
 import { resolveProxyConfig, buildChildEnv } from '../net/proxy.mjs';
 
 /** Error raised by agent runtimes; `code` is one of the documented codes. */
@@ -259,6 +259,7 @@ export function createClaudeRuntime({
   timeoutMs = 120000,
   factsTimeoutMs = 45000,
   proxy = resolveProxyConfig(process.env),
+  clock = () => new Date(),
 } = {}) {
   const childEnv = buildChildEnv(process.env, proxy);
 
@@ -287,13 +288,21 @@ export function createClaudeRuntime({
   }
 
   return {
-    turn: (conversation) => runValidated({
-      makePrompt: (retryError) => buildPrompt(conversation, retryError),
-      accept: (v) => 'kind' in v,
-      validate: validateAgentTurn,
-      label: '',
-      timeoutMs,
-    }),
+    turn: (conversation) => {
+      const now = clock();
+      return runValidated({
+        makePrompt: (retryError) => buildPrompt(conversation, retryError, now),
+        accept: (v) => 'kind' in v,
+        validate: (v) => {
+          const { turn, filled } = normalizeAgentTurn(v);
+          const verdict = validateAgentTurn(turn);
+          if (verdict.ok && filled.length) console.error(`[agent] filled defaults: ${filled.join(',')}`);
+          return verdict;
+        },
+        label: '',
+        timeoutMs,
+      });
+    },
     facts: ({ destination, grounding }) => runValidated({
       makePrompt: (retryError) => buildFactsPrompt({ destination, grounding }, retryError),
       accept: (v) => Array.isArray(v?.facts),

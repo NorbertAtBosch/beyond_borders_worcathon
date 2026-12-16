@@ -1,5 +1,5 @@
 // Stub Claude CLI. FAKE_CLAUDE_MODE: good | prose | retry | invalid | hang | fail |
-// proxy | nologin | badmodel | badflag | busy0 | braces | fenced (failure envelopes mirror the real CLI).
+// proxy | nologin | badmodel | badflag | busy0 | braces | fenced | partial (failure envelopes mirror the real CLI).
 // Counter file FAKE_CLAUDE_COUNT tracks calls; FAKE_CLAUDE_STDIN receives the prompt.
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 
@@ -49,6 +49,7 @@ else if (mode === 'busy0') process.stdout.write(JSON.stringify({ type: 'result',
 else if (mode === 'braces') out(`Note {not json} then:\n${JSON.stringify(turn)}`);
 else if (mode === 'fenced') out('```json\n' + JSON.stringify(turn) + '\n```\nSee {details} above.');
 else if (mode === 'prose') out(`Sure! Here you go:\n${JSON.stringify(turn)}\nHope that helps {not json}`);
+else if (mode === 'partial') out(JSON.stringify({ kind: 'ready', request: { destination: 'Vienna', startDate: '2027-01-15', endDate: '2027-01-19', interests: [] }, summary: 'Vienna trip' }));
 else if (mode === 'invalid') out('{"kind":"nope"}');
 else if (mode === 'retry') out(n === 1 ? '{"kind":"nope"}' : JSON.stringify(turn));
 else out(JSON.stringify(turn));
