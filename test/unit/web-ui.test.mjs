@@ -7,6 +7,7 @@ import { icon } from '../../web/components/icons.js';
 import { groupByKind, offerMeta, flightTimes, searchPhase, shouldAutoSearch, KIND_ORDER } from '../../web/components/offerView.js';
 import { buildItinerary } from '../../web/components/itinerary.js';
 import { THEME_KEY, readTheme, writeTheme, applyTheme } from '../../web/theme.js';
+import { photoCreditOf } from '../../web/components/attribution.js';
 
 test('formatMoney / sumByCurrency / formatTotals keep today\'s strings', () => {
   assert.equal(formatMoney({ amount: 120, currency: 'EUR' }), '120.00 EUR');
@@ -169,4 +170,14 @@ test('chat.js has no search-button and no non-compact summary', () => {
   const src = readFileSync(new URL('../../web/chat.js', import.meta.url), 'utf8');
   assert.ok(!src.includes('search-button'));
   assert.ok(!src.includes('compact: false'));
+});
+
+test('photoCreditOf requires author, licence and https sourceUrl; drops non-https licenceUrl', () => {
+  const ok = { author: 'A', licence: 'CC BY 4.0', licenceUrl: 'https://l', sourceUrl: 'https://s' };
+  assert.deepEqual(photoCreditOf(ok), ok);
+  assert.equal(photoCreditOf({ ...ok, licenceUrl: 'http://l' }).licenceUrl, null);
+  assert.equal(photoCreditOf({ ...ok, author: '' }), null);
+  assert.equal(photoCreditOf({ ...ok, licence: undefined }), null);
+  assert.equal(photoCreditOf({ ...ok, sourceUrl: 'http://s' }), null);
+  assert.equal(photoCreditOf(null), null);
 });

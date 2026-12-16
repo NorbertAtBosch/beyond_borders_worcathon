@@ -6,6 +6,7 @@ import { sendError, sendJson } from './http.mjs';
 import { createAgentRoutes } from './routes/agent.mjs';
 import { createSearchRoutes } from './routes/search.mjs';
 import { createGeocodeRoutes } from './routes/geocode.mjs';
+import { createPhotoRoutes } from './routes/photos.mjs';
 import { createBookingRoutes } from './routes/booking.mjs';
 import { providerIds } from './search/registry.mjs';
 import { termsExceptions } from './search/real/termsGate.mjs';
@@ -109,14 +110,15 @@ export function startServer(port, deps) {
 
 /**
  * Build the HTTP server (not yet listening).
- * @param {{agentRuntime?: any, adapters?: any, fallback?: any, geocoder?: any, bookingService?: any}} [deps]
+ * @param {{agentRuntime?: any, adapters?: any, fallback?: any, geocoder?: any, bookingService?: any, photoService?: any}} [deps]
  * @returns {http.Server}
  */
-export function createApp({ agentRuntime, adapters, fallback, geocoder, bookingService } = {}) {
+export function createApp({ agentRuntime, adapters, fallback, geocoder, bookingService, photoService } = {}) {
   const routes = [
     createAgentRoutes({ agentRuntime }),
     createSearchRoutes({ adapters, fallback }),
     createGeocodeRoutes({ geocoder }),
+    createPhotoRoutes({ photoService }),
     createBookingRoutes({ bookingService }),
   ];
 

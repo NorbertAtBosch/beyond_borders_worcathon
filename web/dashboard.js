@@ -3,6 +3,7 @@ import { attributionOf } from './components/attribution.js';
 import { createMap } from './components/map.js';
 import { el, svg } from './dom.js';
 import { icon } from './components/icons.js';
+import { destinationArt } from './components/destinationPhoto.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
 import { buildItinerary } from './components/itinerary.js';
 import { formatMoney, formatTotals, sumByCurrency } from './format.js';
@@ -31,6 +32,10 @@ function artFor(name, kind = 'trip') {
   const src = cityArtSrc(name);
   if (src) return el('img', { src, width: 800, height: 400, alt: '' });
   return svg(offerArtSvg(kind, nextArtId()));
+}
+
+function photoFor(name, variant) {
+  return destinationArt(name, { variant, fallback: () => artFor(name) });
 }
 
 function statusTag(trip) {
@@ -117,7 +122,7 @@ export function mountDashboard(root) {
       renderList();
     });
     const art = el('div', { className: 'trip-art' });
-    art.append(artFor(r.destination || trip.title));
+    art.append(photoFor(r.destination || trip.title, 'card'));
     const tags = el('div', { className: 'trip-tags' }, statusTag(trip));
     if (trip.booking?.reference) {
       tags.append(el('span', { className: 'tag tag--sim' }, 'Simulated'),
@@ -170,7 +175,7 @@ export function mountDashboard(root) {
     });
     const mapEl = el('div', { className: 'map', testid: 'map' });
     const art = el('div', { className: 'trip-art' });
-    art.append(artFor(r.destination || trip.title));
+    art.append(photoFor(r.destination || trip.title, 'detail'));
     const tags = el('div', { className: 'trip-tags' }, statusTag(trip));
     if (trip.booking?.reference) tags.append(el('span', { className: 'tag tag--sim' }, 'Simulated'));
     const info = el('div', { className: 'trip-info' },

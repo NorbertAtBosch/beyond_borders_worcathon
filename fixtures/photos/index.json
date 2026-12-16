@@ -1,0 +1,13 @@
+{
+  "porto": {
+    "title": "Porto",
+    "alt": "Photo of Porto",
+    "author": "Beyond Borders test fixture",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/Main_Page",
+    "width": 1280,
+    "height": 640,
+    "file": "porto.jpg"
+  }
+}

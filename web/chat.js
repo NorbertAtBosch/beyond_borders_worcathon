@@ -6,6 +6,7 @@ import { saveTrip } from './store/trips.js';
 import { el, svg } from './dom.js';
 import { formatMoney } from './format.js';
 import { icon } from './components/icons.js';
+import { destinationArt } from './components/destinationPhoto.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
 import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase, shouldAutoSearch } from './components/offerView.js';
 import { isSample, providerNotices } from './components/providerNotice.js';
@@ -196,9 +197,13 @@ export function mountChat(root) {
   function summaryCard() {
     const r = turn?.request || results?.request || {};
     const art = el('div', { className: 'summary-art' });
-    const src = cityArtSrc(r.destination);
-    if (src) art.append(el('img', { src, width: 800, height: 400, alt: '' }));
-    else art.append(svg(offerArtSvg('trip', nextArtId())));
+    art.append(destinationArt(r.destination, {
+      variant: 'summary',
+      fallback: () => {
+        const src = cityArtSrc(r.destination);
+        return src ? el('img', { src, width: 800, height: 400, alt: '' }) : svg(offerArtSvg('trip', nextArtId()));
+      },
+    }));
 
     const card = el('article', { className: 'panel trip-summary trip-summary--compact', testid: 'summary' });
     card.append(art, el('h2', { className: 'display' }, r.destination || 'Your trip'),

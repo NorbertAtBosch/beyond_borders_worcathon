@@ -27,6 +27,7 @@ The app listens on http://127.0.0.1:4173 only.
 | `TRAVEL_PROVIDERS` | `google-flights,tripadvisor` | Comma-separated search providers; `fixture` and `wikivoyage` are also selectable |
 | `TRAVEL_FALLBACK` | `fixture` | Sample-data fallback when a real provider returns nothing: `fixture` or `none` |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
+| `TRAVEL_PHOTOS` | `wikimedia` | `wikimedia`, `fixture` (offline sample: Porto only) or `off` (always SVG art) |
 | `NOMINATIM_URL` | public Nominatim | Geocoder base URL |
 | `APP_PROXY_URL` | unset (inherit) | Proxy for all outbound traffic (Claude CLI, geocoder, real providers); `host:port` or `http(s)://[user:pass@]host:port`. Overrides inherited `HTTPS_PROXY`/`HTTP_PROXY`. |
 
@@ -41,7 +42,8 @@ npm start
 
 Or uncomment the example line in `start.cmd`. There is no default value.
 
-- It covers the three outbound paths: the `claude` CLI child, the Nominatim geocoder and the Playwright browser of the real providers.
+- It covers the outbound paths: the `claude` CLI child, the Nominatim geocoder, destination photos (Wikipedia/Wikimedia Commons) and the Playwright browser of the real providers.
+- Server-side HTTP goes through `server/net/outboundFetch.mjs` (allow-listed hosts, GET only, timeout, size cap).
 - It replaces the inherited `HTTPS_PROXY`, `HTTP_PROXY` and their lower-case forms. `ALL_PROXY` is left untouched.
 - Loopback is never proxied: the CLI and the browser get `NO_PROXY=localhost,127.0.0.1`, and a loopback `NOMINATIM_URL` skips the proxy.
 - An invalid value (other scheme, no port, bad port, a path) logs a warning and falls back to the inherited proxy environment. SOCKS proxies are not supported.
@@ -114,3 +116,14 @@ When a turn fails, the server log has one line, `[agent] turn failed: code=<code
 - `cli_error` or no reason: read the detail in the log.
 
 A reply the app cannot parse is logged as `[agent] reply rejected …` with the start of the reply.
+
+## Destination photos
+
+Trips list, trip detail and the chat summary show a real, openly licensed photo of the destination, not an AI-generated image.
+
+- Lookup order: the Wikipedia lead image first, then a Wikimedia Commons search.
+- Only free licences and bitmaps are used; anything else falls back to the illustrated SVG art.
+- The server fetches photos through the app proxy, validates them and caches them in `.cache/photos/` (delete the folder to refresh).
+- Attribution (author, licence, source) is shown on every photo and must be kept.
+- The hero city tiles stay illustrated.
+- `TRAVEL_PHOTOS=fixture` serves an offline sample (Porto only); `off` always uses the SVG art.

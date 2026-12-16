@@ -31,7 +31,7 @@ Out of scope (prototype; roadmap unless stated):
 - TC-4 Maps and geocoding use free, key-less services: Leaflet with OpenStreetMap tiles for display, Nominatim (or Photon) for place search and geocoding. Respect the Nominatim usage policy (max 1 request/second, proper User-Agent, no bulk use), cache geocoding results locally, and show the required OpenStreetMap attribution in the map UI. Fuzzy phrases such as "near the harbor" are first resolved by the agent to a place name or bounding area, then passed to the geocoder.
 - TC-5 Bookings are simulated (see 5.4). Nothing is ever purchased.
 - TC-6 Provider access is behind an adapter interface (search, quote, book) so real booking adapters can replace the simulated one later and fixture/fake providers can be used in tests.
-- TC-7 Trip data is stored locally only (SQLite or a JSON file on the user's machine). No accounts, telemetry or cloud sync. The only network traffic is the Claude CLI, the provider sites, Wikidata (to look up a destination's Tripadvisor id), and OpenStreetMap tiles/geocoding.
+- TC-7 Trip data is stored locally only (SQLite or a JSON file on the user's machine). No accounts, telemetry or cloud sync. The only network traffic is the Claude CLI, the provider sites, Wikidata (to look up a destination's Tripadvisor id), and OpenStreetMap tiles/geocoding, and Wikipedia and Wikimedia Commons (destination photos, fetched by the local server and cached locally).
 
 ## 4. User Flow
 1. The user types a travel request.
@@ -69,6 +69,7 @@ Out of scope (prototype; roadmap unless stated):
 - FR-16 After booking, the user sees the trip in a travel dashboard (the "Smart Itinerary Hub" mockup) with a timeline of flight and hotel check-in and a "Next Step" card.
 - FR-17 Each timeline item opens a detail view with the simulated confirmation number and its details.
 - FR-18 Trips persist locally across app restarts.
+- FR-19 Trips show a representative, openly licensed photo of the destination (Wikipedia/Wikimedia Commons) with author, licence and source shown; the illustrated art is the fallback.
 
 ## 6. Non-Functional Requirements
 - NFR-1 No credentials, API keys or personal data are committed to the repo. Secrets live in local environment config.
@@ -76,6 +77,7 @@ Out of scope (prototype; roadmap unless stated):
 - NFR-3 The agent shows progress while Playwright searches. First proposal displayed within about 60 s (target).
 - NFR-4 The UI matches the two mockups in layout and style (dark theme, tablet-friendly, responsive).
 - NFR-5 Playwright automation runs read-only and respects the target sites' terms where possible. Search results may be cached locally, and fixture data is available as a fallback for demos and tests. Where a site's terms restrict automated access, use requires a recorded owner exception (TERMS_REGISTRY).
+  - External photo lookups are throttled and cached.
 
 ## 7. Risks
 - R-1 Selectors on real provider sites change and break the Playwright search. Mitigation: isolate each site behind the adapter interface, keep fixtures and tests.
