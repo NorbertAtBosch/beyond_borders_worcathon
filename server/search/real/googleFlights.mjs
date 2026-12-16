@@ -185,7 +185,9 @@ export function createGoogleFlightsAdapter({
   const hosts = () => allowHosts ?? allowedHosts(PROVIDER_ID);
   let lazyBrowser = browser;
   const getBrowser = () => (lazyBrowser ??= createBrowser({
-    allowHosts: hosts(),
+    // Google reaches the consent wall by a 302 from www.google.com, so the browser must be
+    // allowed to GET the consent hosts; classify() keeps hosts() so a landing there is still refused.
+    allowHosts: acceptConsent ? [...hosts(), ...CONSENT_HOSTS] : hosts(),
     formPostHosts: acceptConsent ? consentPostHosts(PROVIDER_ID) : [],
     userAgent: PROVIDER_USER_AGENT,
     javaScriptEnabled: false,
@@ -221,7 +223,15 @@ export function createGoogleFlightsAdapter({
         landing = await getBrowser().withPage(async (page, tools) => {
           const read = async (target) => {
             const res = await page.goto(target, { waitUntil: 'domcontentloaded' });
-            return { status: res?.status?.() ?? 200, finalUrl: page.url(), html: await page.content() };
+            // Google's consent hop is a second document navigation (/c/o -> /ml); content() throws while it is in flight.
+            let html;
+            for (let i = 0; ; i += 1) {
+              try { html = await page.content(); break; } catch (e) {
+                if (i >= 3 || !/navigat/i.test(String(e?.message))) throw e;
+                await page.waitForLoadState?.('domcontentloaded');
+              }
+            }
+            return { status: res?.status?.() ?? 200, finalUrl: page.url(), html };
           };
           const first = await read(url);
           if (!acceptConsent || !tools?.postForm || classify(first)?.code !== 'consent_required') return first;

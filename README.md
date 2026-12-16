@@ -59,7 +59,7 @@ Or uncomment the example line in `start.cmd`. There is no default value.
 
 | Provider id | Kinds | What it reads | Known limitations |
 | --- | --- | --- | --- |
-| `google-flights` | flights | Server-rendered HTML of `www.google.com/travel/flights?q=...` | EU visitors are redirected to a consent wall, which the adapter accepts once per search (product owner's instruction, `GOOGLE_CONSENT`); if that fails or is switched off: `consent_required`. Results loaded only by script: `upstream_unavailable`. The trip needs an origin, otherwise the provider is skipped. |
+| `google-flights` | flights | Server-rendered HTML of `www.google.com/travel/flights?q=...` | EU visitors are redirected to a consent wall, which the adapter accepts once per search (product owner's instruction, `GOOGLE_CONSENT`); the browser is allowed to GET the consent hosts for this, and if accepting fails or is switched off: `consent_required`. Results loaded only by script: `upstream_unavailable`. The trip needs an origin, otherwise the provider is skipped. |
 | `tripadvisor` | hotels, activities | Hotel and attraction list pages for the destination | DataDome answers bots with a CAPTCHA: `blocked`. The destination's geo id comes from Wikidata property P3134. Sponsored (ad) listings are excluded. |
 | `wikivoyage` | activities | Wikivoyage article listings (CC BY-SA 4.0) | Few listings carry a price; unpriced ones are skipped. |
 

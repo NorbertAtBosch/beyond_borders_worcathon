@@ -272,6 +272,27 @@ test('the browser gets formPostHosts only when consent is enabled, and JS stays 
     const adapter = createGoogleFlightsAdapter({ env, throttle: noWait, createBrowser: (o) => { got = o; return inner; } });
     await adapter.search(request);
     assert.deepEqual(got.formPostHosts, hosts);
+    assert.deepEqual(got.allowHosts.includes('consent.google.com'), hosts.length > 0);
     assert.equal(got.javaScriptEnabled, false);
   }
+});
+
+test('page.content() racing the consent navigation is retried after the load settles', async () => {
+  let thrown = 0;
+  let settled = 0;
+  const inner = stubBrowser(results);
+  const browser = {
+    calls: inner.calls,
+    withPage: (fn, o) => inner.withPage((page, tools) => fn({
+      goto: (...a) => page.goto(...a),
+      url: () => page.url(),
+      waitForLoadState: async () => { settled += 1; },
+      content: async () => {
+        if (thrown++ < 1) throw new Error('page.content: Unable to retrieve content because the page is navigating and changing the content.');
+        return page.content();
+      },
+    }, tools), o),
+  };
+  assert.equal((await make(browser).search(request)).length, 3);
+  assert.equal(settled, 1);
 });
