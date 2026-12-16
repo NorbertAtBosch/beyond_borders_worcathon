@@ -88,6 +88,54 @@ export function validateAgentTurn(turn) {
   return { ok: false, errors: ['kind: must be "clarify" or "ready"'] };
 }
 
+export const DEFAULT_TRAVELLERS = Object.freeze({ adults: 1, children: 0 });
+export const DEFAULT_BUDGET = Object.freeze({ amount: 1000, currency: 'EUR' });
+
+/**
+ * Fill travellers and budget gaps in a ready turn. Only absent values are filled;
+ * values the model gave (valid or not) are left for validation. Never mutates `turn`.
+ * @param {unknown} turn
+ * @returns {{turn:unknown, filled:string[]}}
+ */
+export function normalizeAgentTurn(turn) {
+  if (!isObj(turn) || turn.kind !== 'ready' || !isObj(turn.request)) return { turn, filled: [] };
+  const filled = [];
+  const request = { ...turn.request };
+  const t = request.travellers;
+  if (t === undefined || t === null) {
+    request.travellers = { ...DEFAULT_TRAVELLERS };
+    filled.push('travellers');
+  } else if (isObj(t)) {
+    const nt = { ...t };
+    if (nt.adults === undefined) nt.adults = DEFAULT_TRAVELLERS.adults;
+    if (nt.children === undefined) nt.children = DEFAULT_TRAVELLERS.children;
+    if (nt.adults !== t.adults || nt.children !== t.children) {
+      request.travellers = nt;
+      filled.push('travellers');
+    }
+  }
+  const b = request.budget;
+  if (b === undefined || b === null) {
+    request.budget = { ...DEFAULT_BUDGET };
+    filled.push('budget');
+  } else if (isObj(b) && b.currency === undefined) {
+    request.budget = { ...b, currency: DEFAULT_BUDGET.currency };
+    filled.push('budget');
+  }
+  if (request.interests === undefined) request.interests = [];
+  const out = { ...turn, request };
+  if (filled.length && isStr(turn.summary)) {
+    const parts = [];
+    if (filled.includes('travellers')) {
+      const { adults, children } = request.travellers;
+      parts.push(`${adults} adult${adults === 1 ? '' : 's'}${children > 0 ? ` and ${children} ${children === 1 ? 'child' : 'children'}` : ''}`);
+    }
+    if (filled.includes('budget')) parts.push(`a budget of ${request.budget.amount} ${request.budget.currency}`);
+    out.summary = `${turn.summary} Assuming ${parts.join(' and ')}.`;
+  }
+  return { turn: out, filled };
+}
+
 /**
  * Validate a destination-facts request body. Unknown keys are ignored.
  * @param {unknown} body

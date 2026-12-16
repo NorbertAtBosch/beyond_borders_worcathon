@@ -305,3 +305,29 @@ test('route log redacts proxy credentials', async () => {
   assert.ok(!/s3cret|alice/.test(lines[0]));
   assert.ok(!/s3cret|alice/.test(JSON.stringify(res.body)));
 });
+
+test('prompt on stdin carries the injected date and the defaults', async () => {
+  const { rt, files } = runtime('good', { clock: () => new Date(2026, 11, 16, 9) });
+  await rt.turn(conv);
+  const s = readFileSync(files.stdin, 'utf8');
+  assert.ok(s.includes('Today is 2026-12-16 (Wednesday).'));
+  assert.match(s, /adults 1, children 0/);
+  assert.ok(s.includes('{"amount":1000,"currency":"EUR"}'));
+});
+
+test('ready reply missing travellers/budget is normalised, not retried', async () => {
+  const { rt, files } = runtime('partial');
+  const t = await rt.turn(conv);
+  assert.deepEqual(t.request.travellers, { adults: 1, children: 0 });
+  assert.deepEqual(t.request.budget, { amount: 1000, currency: 'EUR' });
+  assert.equal(readFileSync(files.count, 'utf8'), '1');
+  assert.ok(t.summary.startsWith('Vienna trip'));
+  assert.match(t.summary, /1000 EUR/);
+});
+
+test("good reply keeps the model's travellers and gains the default budget", async () => {
+  const { rt } = runtime('good');
+  const t = await rt.turn(conv);
+  assert.equal(t.request.travellers.adults, 2);
+  assert.deepEqual(t.request.budget, { amount: 1000, currency: 'EUR' });
+});
