@@ -18,6 +18,13 @@ const photoService = {
     if (mode === 'boom') throw new Error('boom');
     return name === 'Lisbon' ? META : null;
   },
+  async landmarks(name) {
+    if (name !== 'Lisbon') return [];
+    return [
+      { ...META, key: '1111111111111111', landmark: 'Belem Tower' },
+      { ...META, key: '2222222222222222', landmark: 'Alfama' },
+    ];
+  },
   async readImage(key) {
     return key === KEY ? { contentType: 'image/jpeg', body: BODY } : null;
   },
@@ -95,4 +102,58 @@ test('foreign Host header is refused', async () => {
     req.end();
   });
   assert.equal(status, 403);
+});
+
+test('landmarks route returns hero and landmarks without ext/contentType', async () => {
+  mode = 'ok';
+  const res = await fetch(`${base}/api/destination-photos?name=%20Lisbon%20`);
+  assert.equal(res.status, 200);
+  const j = await res.json();
+  assert.equal(j.name, 'Lisbon');
+  assert.equal(j.hero.key, KEY);
+  assert.equal(j.landmarks.length, 2);
+  assert.equal(j.landmarks[0].landmark, 'Belem Tower');
+  for (const p of [j.hero, ...j.landmarks]) assert.ok(!('ext' in p) && !('contentType' in p));
+});
+
+test('landmarks route 400 for missing or over-long name', async () => {
+  for (const q of ['', '?name=', `?name=${'a'.repeat(101)}`]) {
+    const res = await fetch(`${base}/api/destination-photos${q}`);
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, 'bad_request');
+  }
+});
+
+test('landmarks route 404 with no hero and no landmarks', async () => {
+  const res = await fetch(`${base}/api/destination-photos?name=Nowhere`);
+  assert.equal(res.status, 404);
+  const j = await res.json();
+  assert.equal(j.error, 'not_found');
+  assert.equal(j.message, "No photos found for 'Nowhere'.");
+});
+
+test('landmarks route 502 when hero throws and no landmarks; 200 with hero null when landmarks exist', async () => {
+  mode = 'throw';
+  let res = await fetch(`${base}/api/destination-photos?name=Nowhere`);
+  assert.equal(res.status, 502);
+  assert.equal((await res.json()).error, 'photo_unavailable');
+  res = await fetch(`${base}/api/destination-photos?name=Lisbon`);
+  assert.equal(res.status, 200);
+  const j = await res.json();
+  assert.equal(j.hero, null);
+  assert.equal(j.landmarks.length, 2);
+  mode = 'ok';
+});
+
+test('landmarks route works with a service lacking landmarks()', async () => {
+  const bare = await startServer(0, { photoService: { lookup: async () => META, readImage: async () => null } });
+  try {
+    const res = await fetch(`http://127.0.0.1:${bare.address().port}/api/destination-photos?name=Lisbon`);
+    assert.equal(res.status, 200);
+    const j = await res.json();
+    assert.equal(j.hero.key, KEY);
+    assert.deepEqual(j.landmarks, []);
+  } finally {
+    await new Promise((r) => bare.close(r));
+  }
 });

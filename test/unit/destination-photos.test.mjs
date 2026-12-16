@@ -208,3 +208,141 @@ test('createDefaultPhotoService picks by TRAVEL_PHOTOS', async () => {
     assert.equal(typeof svc.readImage, 'function');
   }
 });
+
+test('non-image download (proxy block page) is a short 10 minute miss', async () => {
+  let t = 1_000_000;
+  const f = makeFetcher(lisbonRoutes(), Buffer.from('<html>blocked</html>'));
+  const s = svc(f, { now: () => t });
+  assert.equal(await s.lookup('Lisbon'), null);
+  const n = f.calls.length;
+  t += 599_000;
+  assert.equal(await s.lookup('Lisbon'), null);
+  assert.equal(f.calls.length, n);
+  t += 2_000;
+  await s.lookup('Lisbon');
+  assert.ok(f.calls.length > n);
+});
+
+test('bad_content_type is a short miss', async () => {
+  let t = 1_000_000;
+  const f = makeFetcher(lisbonRoutes(), new OutboundError('bad_content_type', 'html'));
+  const s = svc(f, { now: () => t });
+  assert.equal(await s.lookup('Lisbon'), null);
+  const n = f.calls.length;
+  t += 600_001;
+  assert.equal(await s.lookup('Lisbon'), null);
+  assert.ok(f.calls.length > n);
+});
+
+test('a network failure is not cached and the next lookup succeeds', async () => {
+  let fail = true;
+  const f = makeFetcher([
+    ['page/summary/', () => { if (fail) { fail = false; throw new OutboundError('network', 'x'); } return fx('summary-lisbon.json'); }],
+    ['titles=File', fx('imageinfo-lisbon.json')],
+  ]);
+  const s = svc(f);
+  await assert.rejects(s.lookup('Lisbon'), PhotoUnavailableError);
+  assert.equal((await s.lookup('Lisbon')).title, 'Lisbon');
+});
+
+test('legacy miss entries without ttl keep 24h', async () => {
+  const dir = tmp();
+  let t = 1_000_000;
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ [photoKey('Lisbon')]: { miss: true, at: t } }));
+  const f = makeFetcher(lisbonRoutes());
+  const s = svc(f, { cacheDir: dir, now: () => t });
+  t += 3_600_000;
+  assert.equal(await s.lookup('Lisbon'), null);
+  assert.equal(f.calls.length, 0);
+  t += 86_400_000;
+  assert.ok(await s.lookup('Lisbon'));
+});
+
+const BUNDLED_DIR = new URL('../fixtures/bundled-photos/', import.meta.url);
+
+test('bundled service matches names and aliases exactly', async () => {
+  const { createBundledPhotoService } = await import('../../server/photos/bundledPhotos.mjs');
+  const s = createBundledPhotoService({ dir: BUNDLED_DIR });
+  const hero = await s.lookup('Lisbon');
+  assert.equal(hero.key, photoKey('lisbon'));
+  for (const n of ['Lisboa', ' lisbon ', 'Lisbon, Portugal', 'LISBOA', 'Lisbon (PT)']) {
+    assert.equal((await s.lookup(n)).key, hero.key, n);
+  }
+  assert.equal(await s.lookup('New Lisbon'), null);
+  assert.equal(await s.lookup(''), null);
+  assert.deepEqual(s.cities().map((c) => c.slug), ['lisbon', 'wien']);
+});
+
+test('bundled landmarks carry keys, src and credit; bad keys are null', async () => {
+  const { createBundledPhotoService } = await import('../../server/photos/bundledPhotos.mjs');
+  const s = createBundledPhotoService({ dir: BUNDLED_DIR });
+  const lms = await s.landmarks('Lisboa');
+  assert.ok(lms.length >= 2);
+  for (const l of lms) {
+    assert.ok(l.landmark);
+    assert.equal(l.title, l.landmark);
+    assert.equal(l.src, `/api/destination-photo/image/${l.key}`);
+    assert.ok(l.author && l.licence);
+  }
+  assert.equal(lms[0].key, photoKey('lisbon#belem-tower'));
+  const img = await s.readImage(lms[0].key);
+  assert.equal(img.contentType, 'image/jpeg');
+  assert.equal(img.body[0], 0xff);
+  for (const k of ['../etc/passwd', 'abcdef0123456789', 42, null]) assert.equal(await s.readImage(k), null);
+  assert.deepEqual(await s.landmarks('Nowhere'), []);
+});
+
+test('bundled service with a missing or corrupt index is empty', async () => {
+  const { createBundledPhotoService } = await import('../../server/photos/bundledPhotos.mjs');
+  const dir = tmp();
+  const missing = createBundledPhotoService({ dir: new URL(`file:///${dir.replace(/\\/g, '/')}/`) });
+  assert.equal(await missing.lookup('Lisbon'), null);
+  assert.deepEqual(await missing.landmarks('Lisbon'), []);
+  fs.writeFileSync(path.join(dir, 'index.json'), '{nope');
+  const corrupt = createBundledPhotoService({ dir: new URL(`file:///${dir.replace(/\\/g, '/')}/`) });
+  assert.equal(await corrupt.lookup('Lisbon'), null);
+  assert.deepEqual(corrupt.cities(), []);
+});
+
+test('composite: bundled first, live for unknown, live errors propagate', async () => {
+  const { createBundledPhotoService } = await import('../../server/photos/bundledPhotos.mjs');
+  const { createCompositePhotoService } = await import('../../server/photos/compositePhotos.mjs');
+  const bundled = createBundledPhotoService({ dir: BUNDLED_DIR });
+  const calls = [];
+  const live = {
+    async lookup(n) { calls.push(n); if (n === 'Boom') throw new PhotoUnavailableError(); return { key: 'live' }; },
+    async readImage(k) { calls.push(k); return { contentType: 'image/png', body: Buffer.from('x') }; },
+  };
+  const c = createCompositePhotoService({ bundled, live });
+  assert.equal((await c.lookup('Lisboa')).key, photoKey('lisbon'));
+  assert.equal(calls.length, 0);
+  assert.equal((await c.lookup('Elsewhere')).key, 'live');
+  await assert.rejects(c.lookup('Boom'), PhotoUnavailableError);
+  assert.equal((await c.landmarks('Lisbon')).length, 2);
+  assert.deepEqual(await c.landmarks('Elsewhere'), []);
+  assert.equal((await c.readImage(photoKey('lisbon'))).contentType, 'image/jpeg');
+  assert.equal((await c.readImage('0123456789abcdef')).contentType, 'image/png');
+});
+
+test('createDefaultPhotoService: landmarks, off, bundled and composite modes', async () => {
+  const { createDefaultPhotoService } = await import('../../server/photos/fixturePhotos.mjs');
+  const fixture = createDefaultPhotoService({ TRAVEL_PHOTOS: 'fixture' });
+  assert.deepEqual(await fixture.landmarks('porto'), []);
+  assert.equal(await fixture.lookup('Lisbon'), null);
+  const off = createDefaultPhotoService({ TRAVEL_PHOTOS: 'off' });
+  assert.equal(await off.lookup('porto'), null);
+  assert.deepEqual(await off.landmarks('porto'), []);
+  const bundled = createDefaultPhotoService({ TRAVEL_PHOTOS: 'bundled' }, { bundledDir: BUNDLED_DIR });
+  assert.equal((await bundled.lookup('Wien')).key, photoKey('wien'));
+  assert.equal(await bundled.lookup('Elsewhere'), null);
+  for (const env of [{}, { TRAVEL_PHOTOS: 'bogus' }]) {
+    const svc = createDefaultPhotoService(env, { bundledDir: BUNDLED_DIR });
+    for (const m of ['lookup', 'landmarks', 'readImage']) assert.equal(typeof svc[m], 'function');
+    assert.equal((await svc.lookup('Vienna')).key, photoKey('wien'));
+  }
+});
+
+test('PHOTO_HOSTS allows the Commons thumbnail host', async () => {
+  const { PHOTO_HOSTS } = await import('../../server/photos/wikimedia.mjs');
+  assert.ok(PHOTO_HOSTS.includes('thumb.wikimedia.org'));
+});

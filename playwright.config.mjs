@@ -15,7 +15,7 @@ export default defineConfig({
       TRAVEL_GEOCODER: 'fixture',
       TRAVEL_PROVIDERS: 'fixture',
       TRAVEL_FALLBACK: 'none',
-      TRAVEL_PHOTOS: 'fixture',
+      TRAVEL_PHOTOS: 'bundled',
     },
   },
 });

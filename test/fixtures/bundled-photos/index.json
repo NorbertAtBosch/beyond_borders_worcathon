@@ -1,0 +1,74 @@
+{
+  "lisbon": {
+    "name": "Lisbon",
+    "aliases": [
+      "Lisboa"
+    ],
+    "hero": {
+      "file": "lisbon.jpg",
+      "width": 640,
+      "height": 480,
+      "alt": "Lisbon skyline",
+      "author": "Test Author",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:lisbon.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Belém Tower",
+        "slug": "belem-tower",
+        "file": "lisbon-belem.jpg",
+        "width": 640,
+        "height": 480,
+        "alt": "Belém Tower",
+        "author": "Test Author",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:lisbon-belem.jpg"
+      },
+      {
+        "name": "Alfama",
+        "slug": "alfama",
+        "file": "lisbon-alfama.jpg",
+        "width": 640,
+        "height": 480,
+        "alt": "Alfama",
+        "author": "Test Author",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:lisbon-alfama.jpg"
+      }
+    ]
+  },
+  "wien": {
+    "name": "Wien",
+    "aliases": [
+      "Vienna"
+    ],
+    "hero": {
+      "file": "wien.jpg",
+      "width": 640,
+      "height": 480,
+      "alt": "Vienna",
+      "author": "Test Author",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:wien.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Schönbrunn Palace",
+        "slug": "schonbrunn",
+        "file": "wien-schonbrunn.jpg",
+        "width": 640,
+        "height": 480,
+        "alt": "Schönbrunn",
+        "author": "Test Author",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:wien-schonbrunn.jpg"
+      }
+    ]
+  }
+}

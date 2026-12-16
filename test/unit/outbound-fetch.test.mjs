@@ -200,3 +200,36 @@ test('never proxies loopback', async () => {
     await stub.close();
   }
 });
+
+test('routes through inherited HTTPS_PROXY when APP_PROXY_URL is unset', async () => {
+  const stub = await startStub(ok('text/plain', 'via env proxy'));
+  const proxy = await startForwardProxy({ targetPort: stub.port });
+  try {
+    const f = createOutboundFetch({
+      allowHosts: ['photos.test'],
+      proxy: { url: proxy.url, display: proxy.url, source: 'env', noProxy: null },
+    });
+    const r = await f.get('http://photos.test/pic');
+    assert.equal(r.body.toString(), 'via env proxy');
+    assert.ok(proxy.hits.length >= 1);
+  } finally {
+    await proxy.close();
+    await stub.close();
+  }
+});
+
+test('inherited proxy honours NO_PROXY', async () => {
+  const stub = await startStub(ok('text/plain', 'x'));
+  const proxy = await startForwardProxy({ targetPort: stub.port });
+  try {
+    const f = createOutboundFetch({
+      allowHosts: ['photos.test'],
+      proxy: { url: proxy.url, display: proxy.url, source: 'env', noProxy: 'photos.test' },
+    });
+    await rejects(f.get('http://photos.test/pic'), 'network');
+    assert.equal(proxy.hits.length, 0);
+  } finally {
+    await proxy.close();
+    await stub.close();
+  }
+});

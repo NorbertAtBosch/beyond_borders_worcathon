@@ -32,7 +32,7 @@ The app listens on http://127.0.0.1:4173 only.
 | `TRAVEL_FALLBACK` | `fixture` | Offline catalogue fallback when a real provider returns nothing: `fixture` or `none` |
 | `GOOGLE_CONSENT` | `accept` | Google Flights submits Google's "Accept all" cookie consent once per search (product owner's instruction); any other value reports `consent_required` instead |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
-| `TRAVEL_PHOTOS` | `wikimedia` | `wikimedia`, `fixture` (offline sample: Porto only) or `off` (always SVG art) |
+| `TRAVEL_PHOTOS` | `wikimedia` | `wikimedia` (bundled + live), `bundled` (bundled set only, offline), `fixture` (offline sample: Porto only) or `off` (no photos) |
 | `TRAVEL_FACTS_GROUNDING` | `wikipedia` | `wikipedia` (ground destination facts on the English Wikipedia history extract) or `off` |
 | `NOMINATIM_URL` | public Nominatim | Geocoder base URL |
 | `APP_PROXY_URL` | unset (inherit) | Proxy for all outbound traffic (Claude CLI, geocoder, real providers); `host:port` or `http(s)://[user:pass@]host:port`. Overrides inherited `HTTPS_PROXY`/`HTTP_PROXY`. |
@@ -50,7 +50,7 @@ Or uncomment the example line in `start.cmd`. There is no default value.
 
 - It covers the outbound paths: the `claude` CLI child, the Nominatim geocoder, destination photos (Wikipedia/Wikimedia Commons), destination facts (Wikipedia history extract) and the Playwright browser of the real providers.
 - Server-side HTTP goes through `server/net/outboundFetch.mjs` (allow-listed hosts, GET only, timeout, size cap).
-- Nuitee uses its own POST client (`server/search/real/nuiteeMcp.mjs`). It honours `APP_PROXY_URL`, or else the inherited `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` (only this client; the geocoder and `outboundFetch` keep their behaviour).
+- Nuitee uses its own POST client (`server/search/real/nuiteeMcp.mjs`). It honours `APP_PROXY_URL`, or else the inherited `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` (this client, plus `outboundFetch` for photos and facts only; the geocoder keeps its behaviour).
 - It replaces the inherited `HTTPS_PROXY`, `HTTP_PROXY` and their lower-case forms. `ALL_PROXY` is left untouched.
 - Loopback is never proxied: the CLI and the browser get `NO_PROXY=localhost,127.0.0.1`, and a loopback `NOMINATIM_URL` skips the proxy.
 - An invalid value (other scheme, no port, bad port, a path) logs a warning and falls back to the inherited proxy environment. SOCKS proxies are not supported.
@@ -163,9 +163,11 @@ The bell in the app bar opens the notification centre: an unread count, a list, 
 
 Trips list, trip detail and the chat summary show a real, openly licensed photo of the destination, not an AI-generated image.
 
-- Lookup order: the Wikipedia lead image first, then a Wikimedia Commons search.
-- Only free licences and bitmaps are used; anything else falls back to the illustrated SVG art.
-- The server fetches photos through the app proxy, validates them and caches them in `.cache/photos/` (delete the folder to refresh).
+- A bundled set of 13 European cities (1 hero photo + 3 landmarks each) is committed under `data/photos/`.
+- Lookup order: bundled set, then the disk cache, then live Wikimedia (the Wikipedia lead image, then a Wikimedia Commons search).
+- Only free licences and bitmaps are used. When no photo exists, an honest per-city tile replaces generic SVG art.
+- The server fetches live photos through the app proxy, validates them and caches them in `.cache/photos/` (delete the folder to refresh). A non-image answer is cached as a miss for only 10 minutes.
+- Inherited `HTTPS_PROXY`/`HTTP_PROXY` (with `NO_PROXY`) are honoured for photos and facts when `APP_PROXY_URL` is not set.
+- `npm run photos:fetch` (re)builds the bundled set from Wikimedia; it needs a proxy (`APP_PROXY_URL` or an inherited `HTTPS_PROXY`).
 - Attribution (author, licence, source) is shown on every photo and must be kept.
-- The hero city tiles stay illustrated.
-- `TRAVEL_PHOTOS=fixture` serves an offline sample (Porto only); `off` always uses the SVG art.
+- `TRAVEL_PHOTOS` modes: unset or `wikimedia` = bundled + live; `bundled` = bundled set only (offline, deterministic, used by the e2e tests); `fixture` = offline test sample (Porto only); `off` = no photos at all.

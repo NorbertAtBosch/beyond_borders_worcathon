@@ -1,0 +1,393 @@
+[
+  {
+    "slug": "lisbon",
+    "name": "Lisbon",
+    "aliases": [
+      "lisboa"
+    ],
+    "hero": {
+      "file": "File:Alfama Rooftops and Tagus River View, Lisbon (54733828355).jpg",
+      "alt": "Red-tiled rooftops of Alfama sloping down to the Tagus River in Lisbon"
+    },
+    "landmarks": [
+      {
+        "name": "Belém Tower",
+        "slug": "belem-tower",
+        "file": "File:Portugal, Lisbon, Belem Tower (52593881361).jpg",
+        "alt": "A stone turret and shield-lined battlements of the Belém Tower beside the Tagus"
+      },
+      {
+        "name": "Jerónimos Monastery",
+        "slug": "jeronimos-monastery",
+        "file": "File:Jerónimos Monastery in Belém - Lisbon - Portugal - 01.jpg",
+        "alt": "Ornate limestone south portal of the Jerónimos Monastery"
+      },
+      {
+        "name": "Praça do Comércio",
+        "slug": "praca-do-comercio",
+        "file": "File:Eastern part of Praça do Comércio with the statue of King José I, 20250603 1934 8996.jpg",
+        "alt": "The yellow arcades of Praça do Comércio and the equestrian statue of King José I"
+      }
+    ]
+  },
+  {
+    "slug": "porto",
+    "name": "Porto",
+    "aliases": [
+      "oporto"
+    ],
+    "hero": {
+      "file": "File:Puente de Don Luis I, Oporto, Portugal, 2019-06-02, DD 29-31 HDR.jpg",
+      "alt": "Dom Luís I Bridge spanning the Douro with Porto’s riverside houses"
+    },
+    "landmarks": [
+      {
+        "name": "Dom Luís I Bridge",
+        "slug": "dom-luis-i-bridge",
+        "file": "File:Puente Don Luis I, Oporto, Portugal, 2012-05-09, DD 13.JPG",
+        "alt": "The double-deck iron arch of the Dom Luís I Bridge over the Douro"
+      },
+      {
+        "name": "Ribeira",
+        "slug": "ribeira",
+        "file": "File:Porto Ribeira.jpg",
+        "alt": "Colourful houses along the Ribeira waterfront in Porto"
+      },
+      {
+        "name": "Clérigos Tower",
+        "slug": "clerigos-tower",
+        "file": "File:Vitoria-Igreja e Torre dos Clérigos (1) (cropped).jpg",
+        "alt": "The granite Clérigos Tower rising above Porto’s rooftops"
+      }
+    ]
+  },
+  {
+    "slug": "barcelona",
+    "name": "Barcelona",
+    "aliases": [],
+    "hero": {
+      "file": "File:Evening light over Barcelona.jpg",
+      "alt": "Barcelona’s skyline and sea seen from above"
+    },
+    "landmarks": [
+      {
+        "name": "Sagrada Família",
+        "slug": "sagrada-familia",
+        "file": "File:Sagrada Familia March 2015-10a.jpg",
+        "alt": "The towers of the Sagrada Família basilica against the sky"
+      },
+      {
+        "name": "Park Güell",
+        "slug": "park-guell",
+        "file": "File:Parc guell - panoramio.jpg",
+        "alt": "The gingerbread-style gatehouses of Park Güell above Barcelona"
+      },
+      {
+        "name": "Casa Batlló",
+        "slug": "casa-batllo",
+        "file": "File:Casa Batlló (50257834956).jpg",
+        "alt": "Mosaic chimneys on the roof of Casa Batlló"
+      }
+    ]
+  },
+  {
+    "slug": "vienna",
+    "name": "Vienna",
+    "aliases": [
+      "wien"
+    ],
+    "hero": {
+      "file": "File:Schoenbrunn Palace as seen from Neptune Fountain, September 2016.jpg",
+      "alt": "Schönbrunn Palace seen from the Neptune Fountain"
+    },
+    "landmarks": [
+      {
+        "name": "Schönbrunn Palace",
+        "slug": "schonbrunn-palace",
+        "file": "File:Wien, Schloss Schönbrunn, Schlossgarten -- 2018 -- 3229.jpg",
+        "alt": "The yellow baroque facade of Schönbrunn Palace and its gardens"
+      },
+      {
+        "name": "St. Stephen’s Cathedral",
+        "slug": "st-stephens-cathedral",
+        "file": "File:Stephansdom Tiled Roof.jpg",
+        "alt": "The patterned tiled roof of St. Stephen’s Cathedral"
+      },
+      {
+        "name": "Belvedere",
+        "slug": "belvedere",
+        "file": "File:Palacio Belvedere, Viena, Austria, 2020-02-01, DD 93-95 HDR.jpg",
+        "alt": "The Upper Belvedere palace reflected in its pond"
+      }
+    ]
+  },
+  {
+    "slug": "paris",
+    "name": "Paris",
+    "aliases": [],
+    "hero": {
+      "file": "File:La Tour Eiffel vue de la Tour Saint-Jacques, Paris août 2014 (2).jpg",
+      "alt": "The Eiffel Tower rising over the rooftops of Paris"
+    },
+    "landmarks": [
+      {
+        "name": "Eiffel Tower",
+        "slug": "eiffel-tower",
+        "file": "File:Tour Eiffel Wikimedia Commons.jpg",
+        "alt": "The Eiffel Tower in daylight"
+      },
+      {
+        "name": "Notre-Dame",
+        "slug": "notre-dame",
+        "file": "File:Notre-Dame de Paris, 4 October 2017.jpg",
+        "alt": "Notre-Dame de Paris seen from the Seine bank"
+      },
+      {
+        "name": "Arc de Triomphe",
+        "slug": "arc-de-triomphe",
+        "file": "File:Arc de Triomphe de l'Étoile.jpg",
+        "alt": "The Arc de Triomphe at the top of the Champs-Élysées"
+      }
+    ]
+  },
+  {
+    "slug": "rome",
+    "name": "Rome",
+    "aliases": [
+      "roma"
+    ],
+    "hero": {
+      "file": "File:Rom (IT), Kolosseum -- 2024 -- 0610.jpg",
+      "alt": "The Colosseum in Rome under a blue sky"
+    },
+    "landmarks": [
+      {
+        "name": "Colosseum",
+        "slug": "colosseum",
+        "file": "File:Colosseo 2020.jpg",
+        "alt": "The arches of the Colosseum in daylight"
+      },
+      {
+        "name": "Trevi Fountain",
+        "slug": "trevi-fountain",
+        "file": "File:Trevi Fountain - Roma.jpg",
+        "alt": "Sculpted Baroque Trevi Fountain with its basin"
+      },
+      {
+        "name": "St. Peter’s Basilica",
+        "slug": "st-peters-basilica",
+        "file": "File:Basilica di San Pietro in Vaticano September 2015-1a.jpg",
+        "alt": "St. Peter’s Basilica and its dome in Vatican City"
+      }
+    ]
+  },
+  {
+    "slug": "amsterdam",
+    "name": "Amsterdam",
+    "aliases": [],
+    "hero": {
+      "file": "File:Prinsengracht.jpg",
+      "alt": "Canal houses along the Prinsengracht in Amsterdam"
+    },
+    "landmarks": [
+      {
+        "name": "Rijksmuseum",
+        "slug": "rijksmuseum",
+        "file": "File:South facade of the Rijksmuseum Amsterdam (DSCF0528).jpg",
+        "alt": "The brick facade of the Rijksmuseum"
+      },
+      {
+        "name": "Prinsengracht",
+        "slug": "prinsengracht",
+        "file": "File:Prinsengracht Amsterdam.jpg",
+        "alt": "Boats and gabled houses on the Prinsengracht canal"
+      },
+      {
+        "name": "Westerkerk",
+        "slug": "westerkerk",
+        "file": "File:2015.11.25.101649 Prinsengracht Westerkerk Amsterdam.jpg",
+        "alt": "A canal in Amsterdam with the Westerkerk tower in the distance"
+      }
+    ]
+  },
+  {
+    "slug": "berlin",
+    "name": "Berlin",
+    "aliases": [],
+    "hero": {
+      "file": "File:Museumsinsel Berlin Juli 2021 1 (cropped) b.jpg",
+      "alt": "Berlin’s Museum Island and cathedral dome on the Spree"
+    },
+    "landmarks": [
+      {
+        "name": "Brandenburg Gate",
+        "slug": "brandenburg-gate",
+        "file": "File:Brandenburger Tor abends.jpg",
+        "alt": "The Brandenburg Gate in the evening light"
+      },
+      {
+        "name": "Reichstag",
+        "slug": "reichstag",
+        "file": "File:Reichstag building Berlin view from west before sunset.jpg",
+        "alt": "The Reichstag building with its glass dome"
+      },
+      {
+        "name": "Berlin Cathedral",
+        "slug": "berlin-cathedral",
+        "file": "File:141227 Berliner Dom.jpg",
+        "alt": "Berlin Cathedral and its green dome"
+      }
+    ]
+  },
+  {
+    "slug": "london",
+    "name": "London",
+    "aliases": [],
+    "hero": {
+      "file": "File:London Skyline (125508655).jpeg",
+      "alt": "The London skyline along the Thames"
+    },
+    "landmarks": [
+      {
+        "name": "Tower Bridge",
+        "slug": "tower-bridge",
+        "file": "File:Tower Bridge at Dawn.jpg",
+        "alt": "Tower Bridge crossing the Thames"
+      },
+      {
+        "name": "Elizabeth Tower",
+        "slug": "elizabeth-tower",
+        "file": "File:Big Ben in 2025.13.jpg",
+        "alt": "Elizabeth Tower, home of Big Ben, against a blue sky"
+      },
+      {
+        "name": "Buckingham Palace",
+        "slug": "buckingham-palace",
+        "file": "File:Buckingham Palace London Morning 2020 01 (cropped).jpg",
+        "alt": "The east front of Buckingham Palace"
+      }
+    ]
+  },
+  {
+    "slug": "prague",
+    "name": "Prague",
+    "aliases": [
+      "praha",
+      "prag"
+    ],
+    "hero": {
+      "file": "File:Prague (6365119737).jpg",
+      "alt": "Red roofs and spires of Prague"
+    },
+    "landmarks": [
+      {
+        "name": "Charles Bridge",
+        "slug": "charles-bridge",
+        "file": "File:'Charles Bridge' seen from the river bank.JPG",
+        "alt": "The statues and towers of Charles Bridge"
+      },
+      {
+        "name": "Prague Castle",
+        "slug": "prague-castle",
+        "file": "File:Blick über die Moldau in Richtung Prager Burg (53122269549).jpg",
+        "alt": "The Vltava river with Charles Bridge and Prague Castle on the skyline"
+      },
+      {
+        "name": "Old Town Square",
+        "slug": "old-town-square",
+        "file": "File:20190204 OldTownSq 3791 (32521632487).jpg",
+        "alt": "The Old Town Hall tower on Old Town Square"
+      }
+    ]
+  },
+  {
+    "slug": "madrid",
+    "name": "Madrid",
+    "aliases": [],
+    "hero": {
+      "file": "File:Madrid - Sky Bar 360º (Hotel Riu Plaza España), vistas 19.jpg",
+      "alt": "Madrid’s skyline seen from above"
+    },
+    "landmarks": [
+      {
+        "name": "Royal Palace",
+        "slug": "royal-palace",
+        "file": "File:Palacio Real de Madrid Julio 2016 (cropped).jpg",
+        "alt": "The Royal Palace of Madrid"
+      },
+      {
+        "name": "Plaza Mayor",
+        "slug": "plaza-mayor",
+        "file": "File:Madrid Plaza Mayor (48733706273).jpg",
+        "alt": "Plaza Mayor, the arcaded square in Madrid"
+      },
+      {
+        "name": "Prado Museum",
+        "slug": "prado-museum",
+        "file": "File:Museo del Prado 2016 (25185969599).jpg",
+        "alt": "The neoclassical Prado Museum"
+      }
+    ]
+  },
+  {
+    "slug": "budapest",
+    "name": "Budapest",
+    "aliases": [],
+    "hero": {
+      "file": "File:View from Gellért Hill to the Danube, Hungary - Budapest (28493220635).jpg",
+      "alt": "The Danube and bridges of Budapest from Gellért Hill"
+    },
+    "landmarks": [
+      {
+        "name": "Hungarian Parliament",
+        "slug": "hungarian-parliament",
+        "file": "File:Hungarian Parliament Building from across the Danube, 2025-01-11.jpg",
+        "alt": "The Hungarian Parliament Building on the Danube"
+      },
+      {
+        "name": "Chain Bridge",
+        "slug": "chain-bridge",
+        "file": "File:A Lánchíd (Pest- Buda első hídja).JPG",
+        "alt": "The Széchenyi Chain Bridge over the Danube with a grand palace behind"
+      },
+      {
+        "name": "Fisherman’s Bastion",
+        "slug": "fishermans-bastion",
+        "file": "File:A Halászbástya és Szent István lovasszobra.JPG",
+        "alt": "Fisherman’s Bastion with the equestrian statue of St. Stephen"
+      }
+    ]
+  },
+  {
+    "slug": "athens",
+    "name": "Athens",
+    "aliases": [
+      "athina",
+      "athen"
+    ],
+    "hero": {
+      "file": "File:Athens Acropolis at Daybreak.jpg",
+      "alt": "The Acropolis above Athens at daybreak"
+    },
+    "landmarks": [
+      {
+        "name": "Parthenon",
+        "slug": "parthenon",
+        "file": "File:Parthenon - facade ouest.jpg",
+        "alt": "The Parthenon on the Acropolis"
+      },
+      {
+        "name": "Odeon of Herodes Atticus",
+        "slug": "odeon-of-herodes-atticus",
+        "file": "File:Odeon of Herodes Atticus (34580450331).jpg",
+        "alt": "The stone arches of the Odeon of Herodes Atticus"
+      },
+      {
+        "name": "Temple of Olympian Zeus",
+        "slug": "temple-of-olympian-zeus",
+        "file": "File:L'Olympieion (Athènes) (30776483926).jpg",
+        "alt": "Columns of the Temple of Olympian Zeus"
+      }
+    ]
+  }
+]

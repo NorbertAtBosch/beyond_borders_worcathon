@@ -58,3 +58,25 @@
   .empty-art { animation: none; }
   .dest-photo__img { transition: none; }
 }
+
+/* Honest per-city tile: used when no photo exists */
+.city-tile {
+  width: 100%; height: 100%; min-height: 100%; display: grid; place-items: center; padding: var(--s-3); box-sizing: border-box;
+  background: linear-gradient(135deg, hsl(var(--tile-hue) 45% 26%), hsl(var(--tile-hue) 50% 12%));
+  color: var(--ink-inverse);
+}
+.city-tile__name { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: var(--lh-2xl); text-align: center; overflow-wrap: anywhere; }
+
+/* Landmark strip on trip detail */
+.landmark-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s-3); }
+.landmark-strip[hidden] { display: none; }
+.landmark { margin: 0; display: grid; gap: var(--s-1); align-content: start; min-width: 0; }
+.landmark img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; display: block; border-radius: var(--r-sm); background: var(--surface-3); }
+.landmark__name { font-weight: var(--fw-semibold); }
+.landmark .photo-credit { position: static; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-muted); }
+@media (max-width: 479px) {
+  .landmark-strip { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landmark-strip, .landmark, .landmark img { animation: none; transition: none; }
+}

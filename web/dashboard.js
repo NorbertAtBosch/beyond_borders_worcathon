@@ -3,7 +3,7 @@ import { attributionOf } from './components/attribution.js';
 import { createMap } from './components/map.js';
 import { el, svg } from './dom.js';
 import { icon } from './components/icons.js';
-import { destinationArt } from './components/destinationPhoto.js';
+import { destinationArt, cityTile, landmarkStrip } from './components/destinationPhoto.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
 import { buildItinerary } from './components/itinerary.js';
 import { formatMoney, formatTotals, sumByCurrency } from './format.js';
@@ -35,7 +35,7 @@ function artFor(name, kind = 'trip') {
 }
 
 function photoFor(name, variant) {
-  return destinationArt(name, { variant, fallback: () => artFor(name) });
+  return destinationArt(name, { variant, fallback: () => cityTile(name) });
 }
 
 function statusTag(trip) {
@@ -183,7 +183,8 @@ export function mountDashboard(root) {
     if (trip.booking?.reference) info.append(el('p', {}, `Reference: ${trip.booking.reference}`));
     info.append(el('p', { className: 'trip-total price' }, `Total: ${formatTotals(tripTotals(trip))}`));
     const detail = el('section', { className: 'card trip-detail', testid: 'trip-detail' },
-      back, el('div', { className: 'trip-detail-top' }, art, info), mapEl, itinerary(trip.offers || []));
+      back, el('div', { className: 'trip-detail-top' }, art, info),
+      landmarkStrip(r.destination || trip.title), mapEl, itinerary(trip.offers || []));
     root.replaceChildren(detail);
 
     map = createMap(mapEl);

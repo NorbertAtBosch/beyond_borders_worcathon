@@ -223,7 +223,7 @@ test('T-E11 trips: filter narrows cards; All restores; Lisbon shows city art', a
   await seed(page, [trip('a', 'Lisbon', '2027-05-01', booked), trip('b', 'Porto', '2027-06-01')]);
   const cards = page.getByTestId('trip-card');
   await expect(cards).toHaveCount(2);
-  await expect(cards.first().locator('img[src="assets/art/lisbon.svg"]')).toBeVisible();
+  await expect(cards.first().locator('[data-testid=dest-photo][data-state=photo]')).toBeVisible();
   await page.getByRole('radio', { name: 'Booked' }).click();
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Lisbon');
@@ -339,7 +339,7 @@ test('T-E18 compact summary shows destination art banner, hidden on mobile', asy
   const box = await art.boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(80);
   expect(box.height).toBeLessThanOrEqual(120);
-  await expect(art.getByTestId('dest-photo')).toHaveAttribute('data-state', 'fallback');
+  await expect(art.getByTestId('dest-photo')).toHaveAttribute('data-state', 'photo');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(art).toBeHidden();
 });

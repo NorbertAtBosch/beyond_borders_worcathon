@@ -53,33 +53,52 @@ function parseProxy(raw) {
   return { url: `${u.protocol}//${cred}${u.host}` };
 }
 
-/**
- * Resolve APP_PROXY_URL. Pure: never throws, never logs, never mutates `env`.
- * @param {Record<string, string|undefined>} [env]
- * @returns {{url: string|null, display: string|null, source: 'app'|'inherited', warning?: string}}
- */
-export function resolveProxyConfig(env = process.env) {
-  const none = { url: null, display: null, source: 'inherited' };
-  let raw;
+const INHERITED_KEYS = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy'];
+
+/** @returns {{url: string}|{reason: string}} */
+function safeParse(raw) {
   try {
-    raw = String(env?.[PROXY_ENV_VAR] ?? '').trim();
+    return parseProxy(raw);
+  } catch {
+    return { reason: 'unparseable' };
+  }
+}
+
+/**
+ * Resolve APP_PROXY_URL, optionally falling back to the inherited HTTPS_PROXY/HTTP_PROXY.
+ * Pure: never throws, never logs, never mutates `env`.
+ * @param {Record<string, string|undefined>} [env]
+ * @param {{inheritEnv?: boolean}} [opts]
+ * @returns {{url: string|null, display: string|null, source: 'app'|'env'|'inherited', noProxy?: string|null, warning?: string}}
+ */
+export function resolveProxyConfig(env = process.env, { inheritEnv = false } = {}) {
+  const none = { url: null, display: null, source: 'inherited' };
+  let result = none;
+  try {
+    const raw = String(env?.[PROXY_ENV_VAR] ?? '').trim();
+    if (raw) {
+      const parsed = safeParse(raw);
+      if (!('reason' in parsed)) return { url: parsed.url, display: redactProxyUrl(parsed.url), source: 'app' };
+      result = {
+        ...none,
+        warning: `${PROXY_ENV_VAR} is invalid (${parsed.reason}): "${redactRawValue(raw)}"; falling back to the inherited proxy environment.`,
+      };
+    }
+    if (!inheritEnv) return result;
+    for (const key of INHERITED_KEYS) {
+      const value = String(env?.[key] ?? '').trim();
+      if (!value) continue;
+      const parsed = safeParse(value);
+      if ('reason' in parsed) {
+        return { ...none, warning: `${key} is invalid (${parsed.reason}): "${redactRawValue(value)}"; proxy not used.` };
+      }
+      const noProxy = String(env.NO_PROXY ?? '').trim() || String(env.no_proxy ?? '').trim() || null;
+      return { url: parsed.url, display: redactProxyUrl(parsed.url), source: 'env', noProxy, ...(result.warning ? { warning: result.warning } : {}) };
+    }
   } catch {
     return none;
   }
-  if (!raw) return none;
-  let parsed;
-  try {
-    parsed = parseProxy(raw);
-  } catch {
-    parsed = { reason: 'unparseable' };
-  }
-  if ('reason' in parsed) {
-    return {
-      ...none,
-      warning: `${PROXY_ENV_VAR} is invalid (${parsed.reason}): "${redactRawValue(raw)}"; falling back to the inherited proxy environment.`,
-    };
-  }
-  return { url: parsed.url, display: redactProxyUrl(parsed.url), source: 'app' };
+  return result;
 }
 
 /**
@@ -88,7 +107,7 @@ export function resolveProxyConfig(env = process.env) {
  * @param {{url: string|null}} proxy
  */
 export function buildChildEnv(baseEnv, proxy) {
-  if (!proxy?.url) return null;
+  if (proxy?.source !== 'app' || !proxy.url) return null;
   const env = {};
   for (const [k, v] of Object.entries(baseEnv)) {
     if (!PROXY_KEYS.has(k.toUpperCase())) env[k] = v;
@@ -101,7 +120,7 @@ export function buildChildEnv(baseEnv, proxy) {
 
 /** Playwright `proxy` launch option; `server` never carries credentials. */
 export function browserProxyOptions(proxy) {
-  if (!proxy?.url) return undefined;
+  if (proxy?.source !== 'app' || !proxy.url) return undefined;
   const u = new URL(proxy.url);
   return {
     server: `${u.protocol}//${u.host}`,
@@ -118,6 +137,7 @@ export function isLoopbackHost(hostname) {
 
 /** One redacted startup log line. */
 export function describeProxy(proxy) {
+  if (proxy?.source === 'env' && proxy.url) return `[proxy] using inherited HTTPS_PROXY ${proxy.display} for photos and facts`;
   return proxy?.url
     ? `[proxy] using ${PROXY_ENV_VAR} ${proxy.display} (NO_PROXY=${NO_PROXY_HOSTS})`
     : `[proxy] ${PROXY_ENV_VAR} not set; inheriting proxy environment`;
