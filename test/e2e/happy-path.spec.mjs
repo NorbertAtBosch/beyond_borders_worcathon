@@ -12,10 +12,8 @@ test('request, clarify, search, map, basket, book, confirm, dashboard', async ({
   await form.locator('input[type=date]').fill('2027-03-10');
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
-  await expect(page.getByTestId('summary')).toContainText('Lisbon');
-
-  await page.getByTestId('search-button').click();
   await expect(page.getByTestId('result-item').first()).toBeVisible();
+  await expect(page.getByTestId('summary')).toContainText('Lisbon');
   await expect(page.getByTestId('map').locator('[data-offer-id]').first()).toBeAttached();
 
   for (const id of ['lisbon-fl-1', 'lisbon-ho-1']) {

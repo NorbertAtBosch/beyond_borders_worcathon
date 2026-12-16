@@ -114,8 +114,8 @@ test('Save as draft from results appears on the trips page and survives reload',
   await form.locator('input[type=date]').fill('2027-03-10');
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
-  await page.getByTestId('search-button').click();
   await expect(page.getByTestId('result-item').first()).toBeVisible();
+  await expect(page.getByTestId('summary')).toBeVisible();
 
   await page.getByTestId('save-draft').click();
   await expect(page.getByText('Saved as draft.')).toBeVisible();

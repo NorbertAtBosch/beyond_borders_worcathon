@@ -130,8 +130,6 @@
 @media (prefers-reduced-motion: reduce) {
   .results-scroll { scroll-behavior: auto; }
 }
-.trip-summary > .btn { justify-self: start; }
-
 .provider-notices { display: grid; gap: var(--s-2); }
 .notice { border: 1px solid; border-radius: var(--r-2, 8px); padding: var(--s-2) var(--s-3); }
 .notice ul { margin: var(--s-1) 0 0; padding-left: var(--s-4); }

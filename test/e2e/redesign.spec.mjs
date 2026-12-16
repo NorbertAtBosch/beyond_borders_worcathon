@@ -9,9 +9,8 @@ async function toResults(page, { dest = 'Lisbon' } = {}) {
   await form.locator('input[type=date]').fill('2027-03-10');
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
-  await expect(page.getByTestId('summary')).toContainText(dest);
-  await page.getByTestId('search-button').click();
   await expect(page.getByTestId('result-item').first()).toBeVisible();
+  await expect(page.getByTestId('summary')).toContainText(dest);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -64,7 +63,7 @@ test('T-E3 hero: prompt chip fills chat-input without sending; city tiles show l
   expect(agentCalls).toHaveLength(0);
 });
 
-test('T-E4 plan stage: native inputs, summary card, exactly one start-over in error state', async ({ page }) => {
+test('T-E4 plan stage: native inputs, auto search, exactly one start-over in error state', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('chat-input').fill('A trip to Lisbon please');
   await page.getByTestId('chat-send').click();
@@ -75,8 +74,8 @@ test('T-E4 plan stage: native inputs, summary card, exactly one start-over in er
   await form.locator('input[type=date]').fill('2027-03-10');
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
+  await expect(page.getByTestId('result-item').first()).toBeVisible();
   await expect(page.getByTestId('summary')).toContainText('Lisbon');
-  await expect(page.getByTestId('search-button')).toBeVisible();
 
   await page.getByTestId('start-over').click();
   await page.getByTestId('chat-input').fill('__force_error__');
@@ -195,7 +194,6 @@ test('T-E10b no results panel', async ({ page }) => {
   await form.locator('input[type=date]').fill('2027-03-10');
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
-  await page.getByTestId('search-button').click();
   await expect(page.getByText('Nothing matched this trip')).toBeVisible();
   for (const c of await page.locator('.tab .count').allTextContents()) expect(c).toBe('0');
 });

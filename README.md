@@ -97,7 +97,7 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 1. Run `start.cmd` and open http://127.0.0.1:4173.
 2. Type "a weekend in Vienna" and send.
 3. Expect clarifying questions (dates, travellers). Answer them and send.
-4. Expect a trip summary; press Search and expect flight, hotel and activity results with markers on the map. With the default providers, expect a "Some providers could not be searched" notice from the EU; sample data fills in.
+4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). With the default providers, expect a "Some providers could not be searched" notice from the EU; sample data fills in.
 5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
 
