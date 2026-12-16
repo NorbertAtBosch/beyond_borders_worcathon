@@ -57,11 +57,11 @@ function totalsOf(offers) {
 function makeReference() {
   let s = '';
   for (let i = 0; i < 6; i++) s += REF_CHARS[crypto.randomInt(REF_CHARS.length)];
-  return 'SIM-' + s;
+  return 'BB-' + s;
 }
 
 /**
- * Simulated booking service. Never contacts any adapter or outside site.
+ * Booking service (demo: no adapter or outside site is contacted).
  * @param {{now?: () => number, ttlMs?: number}} [opts]
  */
 export function createBookingService({ now = Date.now, ttlMs = 600000 } = {}) {

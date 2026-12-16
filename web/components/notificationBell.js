@@ -6,6 +6,14 @@ import {
   emitExternalChange, takeNotificationsNotice, NOTIFICATIONS_KEY,
 } from '../store/notifications.js';
 
+const LEGACY_SUFFIX = ' · Simulated – no real booking was made';
+
+/** Strip the legacy suffix from bodies already saved in localStorage. */
+export function displayBody(text) {
+  if (typeof text !== 'string') return '';
+  return text.endsWith(LEGACY_SUFFIX) ? text.slice(0, -LEGACY_SUFFIX.length) : text;
+}
+
 /**
  * Bell + dropdown panel for the notification centre.
  * @param {Element|null} container
@@ -64,8 +72,7 @@ export function mountNotificationBell(container, { storage, now = () => Date.now
     });
     if (!it.read) li.append(el('span', { className: 'notif-dot', attrs: { 'aria-hidden': 'true' } }), el('span', { className: 'visually-hidden' }, 'Unread'));
     li.append(t);
-    if (it.simulated) li.append(' ', el('span', { className: 'tag tag--sim' }, 'Simulated'));
-    li.append(el('p', { className: 'notif-body' }, it.body),
+    li.append(el('p', { className: 'notif-body' }, displayBody(it.body)),
       el('time', { className: 'notif-time', dateTime: it.createdAt }, timeAgo(it.createdAt, now())));
     if (!it.read) {
       li.append(el('button', {

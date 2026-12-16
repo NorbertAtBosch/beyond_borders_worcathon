@@ -49,7 +49,7 @@ test.describe('notification bell', () => {
     await expect(item).toContainText('Lisbon');
     await expect(item).toContainText('2027-03-10');
     await expect(item).toContainText(ref.trim());
-    await expect(item).toContainText('Simulated');
+    await expect(item).not.toContainText(/simulat/i);
     await expect(item.getByTestId('notif-facts')).toBeVisible();
     await expect(item.getByTestId('notif-facts').locator('li')).toHaveCount(3);
     await expect(item.getByTestId('notif-ai-label')).toHaveText('AI-written');

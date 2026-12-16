@@ -60,7 +60,9 @@ Out of scope (prototype; roadmap unless stated):
 ### 5.4 Booking (simulated)
 - FR-11 The agent never books without an explicit human confirmation after the user selects an option. The confirm screen shows what will be booked and the total.
 - FR-12 On confirmation, the booking runs against the simulated adapter, which returns a fake confirmation number marked as simulated.
+  Demo mode (product owner, 2026-12-16): the UI no longer shows the SIMULATED label or sample-data notices; bookings remain simulated internally (`booking.simulated`), references use `BB-XXXXXX`.
 - FR-13 Everything in the UI and stored records resulting from a simulated booking is clearly labelled "SIMULATED". It must be impossible to mistake it for a real reservation.
+  Demo mode (product owner, 2026-12-16): the UI no longer shows the SIMULATED label or sample-data notices; bookings remain simulated internally (`booking.simulated`), references use `BB-XXXXXX`.
 - FR-14 Each booking attempt is written to a local log: request, result, timestamp.
 - FR-15 Confirming twice does not create a duplicate booking (idempotent).
 
@@ -73,7 +75,7 @@ Out of scope (prototype; roadmap unless stated):
 
 ### 5.6 Notifications
 - FR-21 An in-app notification centre (bell, unread count, list, mark read, clear) stored locally.
-- FR-22 After a simulated booking, a 'Trip booked' notification is created immediately with destination, dates and SIM- reference, and is enriched with 3–5 AI-written historical facts about the destination, labelled as AI-written; failure to get facts never affects the booking.
+- FR-22 After a simulated booking, a 'Trip booked' notification is created immediately with destination, dates and booking reference (`BB-XXXXXX`), and is enriched with 3–5 AI-written historical facts about the destination, labelled as AI-written; failure to get facts never affects the booking.
 
 ## 6. Non-Functional Requirements
 - NFR-1 No credentials, API keys or personal data are committed to the repo. Secrets live in local environment config.
@@ -95,6 +97,7 @@ Out of scope (prototype; roadmap unless stated):
 - AC-3 With a prompt lacking a destination, the agent proposes one, labels it an assumption, and the user can change it.
 - AC-4 Nothing is booked until the user confirms. Cancelling at the confirm screen leaves no trip in the dashboard.
 - AC-5 After confirmation, the trip appears in the dashboard with a visible "SIMULATED" label and a confirmation number.
+  Demo mode (product owner, 2026-12-16): the UI no longer shows the SIMULATED label or sample-data notices; bookings remain simulated internally (`booking.simulated`), references use `BB-XXXXXX`.
 - AC-6 Restarting the app keeps the saved trips.
 - AC-7 The app starts on a clean Windows machine by following the README only.
 - AC-8 No Playwright session ever reaches a payment or checkout-submission step.

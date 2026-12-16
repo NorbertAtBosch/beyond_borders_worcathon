@@ -1,5 +1,3 @@
-import { KIND_LABEL } from './offerView.js';
-
 export const PROVIDER_ERROR_TEXT = Object.freeze({
   consent_required: 'asks for cookie consent first, and this app could not get past it.',
   blocked: 'blocked automated access (bot check). This app does not try to get around it.',
@@ -26,14 +24,7 @@ export function providerNotices(results) {
     const hint = Object.hasOwn(PROVIDER_HINT_TEXT, e.hint) ? ` ${PROVIDER_HINT_TEXT[e.hint]}` : '';
     return { label, code: e.code, text: `${label}: ${fragment}${hint}` };
   });
-  const fb = results?.fallback;
-  let sample = null;
-  if (fb) {
-    const kinds = Array.isArray(fb.kinds) ? fb.kinds : [];
-    const names = kinds.map((k) => (KIND_LABEL[k] || k).toLowerCase()).join(' and ');
-    sample = { kinds, text: `Sample data: ${names || 'offers'} below are made-up offers, not from a real site.` };
-  }
-  return { failures, sample };
+  return { failures };
 }
 
 export const isSample = (offer) => offer?.providerId === 'fixture' || offer?.details?.sampleData === true;

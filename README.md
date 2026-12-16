@@ -1,6 +1,8 @@
 # Travel agent prototype
 
-A local web app: describe a trip, the Claude CLI turns it into a structured request, search results from Nuitee Connect (a licensed API, your own key; the scraped sites are optional) with labelled sample data as a fallback appear on a map, and "Book" creates a **simulated** booking only. No real payment or sign-in happens.
+A local web app: describe a trip, the Claude CLI turns it into a structured request, search results from Nuitee Connect (a licensed API, your own key; the scraped sites are optional) with an offline catalogue as a fallback appear on a map, and "Book" creates a booking record only. No real payment or sign-in happens.
+
+**Demo mode:** bookings are still never real (no payment, no provider call), but the UI shows no "simulated" or "sample data" labels, at the product owner's request (2026-12-16). The internal flags `booking.simulated` and `details.sampleData` remain.
 
 ## Start
 
@@ -25,9 +27,9 @@ The app listens on http://127.0.0.1:4173 only.
 | `CLAUDE_MODEL` | CLI default | Model passed to the CLI |
 | `TRAVEL_AGENT_RUNTIME` | `claude` | `claude` or `fake` |
 | `TRAVEL_PROVIDERS` | `nuitee` | Comma-separated search providers; `google-flights`, `tripadvisor`, `wikivoyage` and `fixture` are also selectable |
-| `NUITEE_API_KEY` | unset | API key for Nuitee Connect; never commit it; sandbox or production, the key decides. Without it searches report `missing_api_key` and sample data fills in |
+| `NUITEE_API_KEY` | unset | API key for Nuitee Connect; never commit it; sandbox or production, the key decides. Without it searches report `missing_api_key` and offline catalogue offers fill in |
 | `NUITEE_GUEST_NATIONALITY` | `DE` | Two-letter guest nationality sent with hotel rate searches; an invalid value is ignored |
-| `TRAVEL_FALLBACK` | `fixture` | Sample-data fallback when a real provider returns nothing: `fixture` or `none` |
+| `TRAVEL_FALLBACK` | `fixture` | Offline catalogue fallback when a real provider returns nothing: `fixture` or `none` |
 | `GOOGLE_CONSENT` | `accept` | Google Flights submits Google's "Accept all" cookie consent once per search (product owner's instruction); any other value reports `consent_required` instead |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
 | `TRAVEL_PHOTOS` | `wikimedia` | `wikimedia`, `fixture` (offline sample: Porto only) or `off` (always SVG art) |
@@ -75,7 +77,7 @@ Common rules:
 
 Error codes are reported per provider. The chat shows a "Some providers could not be searched" notice naming each provider and its cause: `consent_required` (cookie consent could not be accepted), `blocked` (bot check), `upstream_unavailable` (no results right now), `rate_limited` (also HTTP 429), `missing_api_key` (no key set), `unauthorized` (key rejected, 401/403), `adapter_timeout`, `read_only_violation`, `browser_missing` (run `npx playwright install chromium`) and `terms_not_cleared`. Any other failure shows a generic "failed".
 
-Fallback: when a real provider serves a kind (flights, hotels, activities) but no real offer of that kind came back, labelled sample offers from the `TRAVEL_FALLBACK` provider fill it in. They carry `details.sampleData` and the chat shows "Sample data: ... made-up offers, not from a real site". With `TRAVEL_FALLBACK=none` nothing is filled in. There is no fallback when `fixture` is itself a provider. A failing fallback never fails the search.
+Fallback: when a real provider serves a kind (flights, hotels, activities) but no real offer of that kind came back, offline catalogue offers from the `TRAVEL_FALLBACK` provider fill it in. They are flagged `details.sampleData` internally; the chat shows no label (demo mode). With `TRAVEL_FALLBACK=none` nothing is filled in. There is no fallback when `fixture` is itself a provider. A failing fallback never fails the search.
 
 Parsers are unverified against live markup. The Google Flights results page and the Tripadvisor hotel and attraction pages could not be recorded (consent wall, CAPTCHA), so those fixtures are SYNTHETIC; only the consent redirect, the DataDome 403 page and the Wikidata responses are recorded. Replace them with pages saved from your own browser. The Nuitee tool list is recorded, but its hotel, flight and experience responses are SYNTHETIC because no working key was available (see `test/fixtures/nuitee/README.md`).
 
@@ -127,8 +129,8 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 1. Run `start.cmd` and open http://127.0.0.1:4173.
 2. Type "a weekend in Vienna" and send.
 3. Expect clarifying questions (dates, travellers). Answer them and send.
-4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). Without `NUITEE_API_KEY`, expect a "Some providers could not be searched" notice saying Nuitee Connect has no API key set; sample data fills in.
-5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
+4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). Without `NUITEE_API_KEY`, expect a "Some providers could not be searched" notice saying Nuitee Connect has no API key set; offline catalogue offers fill in.
+5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `BB-` reference. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
 7. After booking, the bell shows 1 unread; the notification fills in AI-written facts.
 8. Optional: click the microphone, accept the notice, say "a weekend in Vienna"; the words appear in the input. Tick "Send when I stop speaking" to send by voice.
@@ -152,7 +154,7 @@ A reply the app cannot parse is logged as `[agent] reply rejected …` with the 
 The bell in the app bar opens the notification centre: an unread count, a list, mark as read and clear.
 
 - Notifications are stored in localStorage under `bb.notifications.v1`, in this browser only. The newest 50 are kept.
-- After a booking a "Trip booked" notification appears at once (destination, dates and the `SIM-` reference). The booking is simulated, and so is the notification.
+- After a booking a "Trip booked" notification appears at once (destination, dates and the `BB-` reference).
 - The notification is then filled in place with 3 to 5 historical facts about the destination. The Claude CLI writes them, they are labelled AI-written, and they are optionally grounded on the English Wikipedia history extract (`TRAVEL_FACTS_GROUNDING`), fetched through the app proxy.
 - Facts never block or fail a booking: if they cannot be fetched, the notification stays without them.
 - For developers: `notify({kind, title, body, facts})` adds a notification.

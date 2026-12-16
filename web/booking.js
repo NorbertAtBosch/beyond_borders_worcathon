@@ -95,8 +95,6 @@ export function mountBasket(el, { request, onChange }) {
           h('h3', { className: 'h-panel' }, saved ? 'Trip saved' : 'Booking confirmed'),
           h('span', { className: 'label' }, 'Reference'),
           h('span', { className: 'ref display', testid: 'booking-reference' }, booked.reference),
-          h('span', { className: 'tag tag--sim' }, 'Simulated'),
-          h('p', { className: 'sim-note' }, 'Simulated – no real booking was made'),
           ...(saved ? [h('a', { className: 'btn btn--secondary', href: '#/trips' }, 'View in Trips')] : [])),
       );
     }
@@ -130,7 +128,7 @@ export function mountBasket(el, { request, onChange }) {
     const btn = h('button', { type: 'button', className: 'btn btn--primary btn--lg', testid: 'book-button' }, 'Book trip');
     btn.disabled = busy || offers.length === 0;
     btn.addEventListener('click', book);
-    end.append(sum, h('span', { className: 'tag tag--sim' }, 'Simulated · no payment'), btn);
+    end.append(sum, btn);
     section.append(end);
     el.append(section);
     onChange?.(items());

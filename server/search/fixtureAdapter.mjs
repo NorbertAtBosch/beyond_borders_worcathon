@@ -37,7 +37,7 @@ export function createFixtureAdapter({ dir = 'fixtures/search' } = {}) {
 
   return {
     id: 'fixture',
-    label: 'Sample data (offline)',
+    label: 'Beyond Borders catalogue',
     kinds: ['flight', 'hotel', 'activity'],
     async search(request) {
       const want = norm(request.destination);
