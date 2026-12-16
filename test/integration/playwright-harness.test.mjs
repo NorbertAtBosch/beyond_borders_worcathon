@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createReadOnlyBrowser, ReadOnlyViolationError, HarnessError } from '../../server/search/playwrightHarness.mjs';
+import { startForwardProxy } from '../helpers/forwardProxy.mjs';
+import { resolveProxyConfig } from '../../server/net/proxy.mjs';
 import { startTestSite } from '../fixtures/site/server.mjs';
 
 let skip = false;
@@ -59,4 +61,21 @@ test('disallowed host script is aborted and reported as a violation', async (t) 
     }),
     (e) => e instanceof ReadOnlyViolationError && e.violations.some((v) => v.url.includes('blocked.invalid') && v.reason === 'host not allowed'),
   );
+});
+
+test('browser routes through APP_PROXY_URL', async (t) => {
+  if (skip) return t.skip(skip);
+  const proxy = await startForwardProxy({ targetPort: site.port });
+  const b = createReadOnlyBrowser({ allowHosts: ['site.test'], proxy: resolveProxyConfig({ APP_PROXY_URL: proxy.url }) });
+  try {
+    const text = await b.withPage(async (page) => {
+      await page.goto(`http://site.test:${site.port}/plain`);
+      return page.textContent('#t');
+    });
+    assert.equal(text, 'hello');
+    assert.ok(proxy.hits.length >= 1);
+  } finally {
+    await b.close();
+    await proxy.close();
+  }
 });

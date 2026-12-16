@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { resolveProxyConfig, isLoopbackHost } from '../net/proxy.mjs';
 
 /** @typedef {{ name: string, lat: number, lon: number }} Place */
 
@@ -12,7 +13,7 @@ const keyOf = (q) => String(q).trim().toLowerCase();
 /**
  * Geocoder backed by Nominatim: serial queue, minimum spacing between
  * upstream calls, generic User-Agent and a persistent cache.
- * @param {{ baseUrl?: string, userAgent?: string, minIntervalMs?: number, timeoutMs?: number, cacheFile?: string }} [opts]
+ * @param {{ baseUrl?: string, userAgent?: string, minIntervalMs?: number, timeoutMs?: number, cacheFile?: string, proxy?: ReturnType<typeof resolveProxyConfig> }} [opts]
  * @returns {{ geocode: (query: string) => Promise<Place|null> }}
  */
 export function createGeocoder({
@@ -21,6 +22,7 @@ export function createGeocoder({
   minIntervalMs = 1100,
   timeoutMs = 10000,
   cacheFile = '.cache/geocode.json',
+  proxy = resolveProxyConfig(process.env),
 } = {}) {
   /** @type {Record<string, Place|null>} */
   let cache = {};
@@ -28,6 +30,19 @@ export function createGeocoder({
     cache = JSON.parse(readFileSync(cacheFile, 'utf8')) || {};
   } catch {
     cache = {};
+  }
+  let transport = null;
+  /** Global fetch, or undici's fetch + ProxyAgent when APP_PROXY_URL is set and baseUrl is not loopback. */
+  function getFetch() {
+    transport ??= (async () => {
+      if (!proxy.url || isLoopbackHost(new URL(baseUrl).hostname)) return { doFetch: globalThis.fetch, dispatcher: undefined };
+      const { fetch: doFetch, ProxyAgent } = await import('undici');
+      return { doFetch, dispatcher: new ProxyAgent(proxy.url) };
+    })().catch((err) => {
+      transport = null;
+      throw err;
+    });
+    return transport;
   }
   let queue = Promise.resolve();
   let lastCall = 0;
@@ -49,9 +64,11 @@ export function createGeocoder({
     url.search = new URLSearchParams({ q: query, format: 'json', limit: '1' }).toString();
     let rows;
     try {
-      const res = await fetch(url, {
+      const { doFetch, dispatcher } = await getFetch();
+      const res = await doFetch(url, {
         headers: { 'user-agent': userAgent, accept: 'application/json' },
         signal: AbortSignal.timeout(timeoutMs),
+        ...(dispatcher ? { dispatcher } : {}),
       });
       if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
       rows = await res.json();

@@ -1,6 +1,7 @@
 import { readJson, sendError, sendJson } from '../http.mjs';
 import { AgentError, createClaudeRuntime } from '../agent/runtime.mjs';
 import { createFakeRuntime } from '../agent/fakeRuntime.mjs';
+import { redactProxyUrl } from '../net/proxy.mjs';
 
 const MESSAGES = {
   claude_missing: 'The Claude CLI was not found. Install Claude Code and run `claude` once to sign in.',
@@ -9,7 +10,7 @@ const MESSAGES = {
 };
 const REASON_MESSAGES = {
   not_signed_in: 'The Claude CLI is not signed in. Run `claude` once in a terminal and sign in, then try again.',
-  network: 'The Claude CLI could not reach the Claude API (network or proxy error). Check your internet connection and HTTPS_PROXY settings, then try again.',
+  network: 'The Claude CLI could not reach the Claude API (network or proxy error). Check your internet connection and proxy settings (APP_PROXY_URL or HTTPS_PROXY), then try again.',
   model_unavailable: 'The configured Claude model is not available. Check CLAUDE_MODEL or unset it to use the CLI default.',
   rate_limited: 'Claude is busy or your usage limit was reached. Wait a moment and try again.',
   cli_incompatible: 'The installed Claude CLI does not support the options this app needs. Update Claude Code and try again.',
@@ -51,8 +52,8 @@ export function createAgentRoutes(deps) {
       const known = e instanceof AgentError;
       const code = known ? e.code : 'agent_failed';
       const reason = known ? e.reason : undefined;
-      if (known) console.error(`[agent] turn failed: code=${code} reason=${reason || '-'} ${e.detail || e.message}`);
-      else console.error('[agent] unexpected error:', e);
+      if (known) console.error(`[agent] turn failed: code=${code} reason=${reason || '-'} ${redactProxyUrl(e.detail || e.message)}`);
+      else console.error('[agent] unexpected error:', redactProxyUrl(String(e?.stack || e)));
       const message = REASON_MESSAGES[reason] || MESSAGES[code] || DEFAULT_MESSAGE;
       sendJson(res, 502, { error: code, message, ...(reason ? { reason } : {}) });
     }

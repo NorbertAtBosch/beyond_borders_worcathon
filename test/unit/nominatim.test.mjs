@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import { createGeocoder, createFixtureGeocoder } from '../../server/geo/nominatim.mjs';
+import { startForwardProxy } from '../helpers/forwardProxy.mjs';
+import { resolveProxyConfig } from '../../server/net/proxy.mjs';
 
 function startStub(reply) {
   const calls = [];
@@ -95,4 +97,63 @@ test('fixture geocoder resolves known cities', async () => {
   const r = await g.geocode('Lisbon');
   assert.equal(r.name, 'Lisbon');
   assert.equal(await g.geocode('zzz'), null);
+});
+
+const lisbon = () => [{ display_name: 'Lisbon, Portugal', lat: '38.72', lon: '-9.14' }];
+
+test('geocode routes through APP_PROXY_URL via ProxyAgent', async () => {
+  const stub = await startStub(lisbon);
+  const proxy = await startForwardProxy({ targetPort: Number(new URL(stub.baseUrl).port) });
+  try {
+    const geocoder = createGeocoder({
+      baseUrl: 'http://nominatim.test', cacheFile: tmpCache(), minIntervalMs: 0,
+      proxy: resolveProxyConfig({ APP_PROXY_URL: proxy.url }),
+    });
+    const place = await geocoder.geocode('Lisbon');
+    assert.equal(place.lat, 38.72);
+    assert.ok(proxy.hits.length >= 1);
+    assert.equal(stub.calls.length, 1);
+    assert.match(stub.calls[0].url, /q=Lisbon/);
+    assert.equal(stub.calls[0].ua, 'beyond-borders-prototype/0.1');
+  } finally {
+    await proxy.close();
+    stub.server.close();
+  }
+});
+
+test('proxy credentials are sent as Proxy-Authorization', async () => {
+  const stub = await startStub(lisbon);
+  const proxy = await startForwardProxy({ targetPort: Number(new URL(stub.baseUrl).port) });
+  try {
+    const geocoder = createGeocoder({
+      baseUrl: 'http://nominatim.test', cacheFile: tmpCache(), minIntervalMs: 0,
+      proxy: resolveProxyConfig({ APP_PROXY_URL: `http://alice:s3cret@${proxy.url.slice('http://'.length)}` }),
+    });
+    await geocoder.geocode('Lisbon');
+    assert.ok(proxy.hits.some((h) => /^Basic /.test(h.proxyAuthorization ?? '')));
+  } finally {
+    await proxy.close();
+    stub.server.close();
+  }
+});
+
+test('loopback baseUrl bypasses APP_PROXY_URL', async () => {
+  const stub = await startStub(lisbon);
+  try {
+    const geocoder = createGeocoder({
+      baseUrl: stub.baseUrl, cacheFile: tmpCache(), minIntervalMs: 0,
+      proxy: resolveProxyConfig({ APP_PROXY_URL: '127.0.0.1:1' }),
+    });
+    assert.ok(await geocoder.geocode('Lisbon'));
+  } finally {
+    stub.server.close();
+  }
+});
+
+test('unreachable proxy rejects', async () => {
+  const geocoder = createGeocoder({
+    baseUrl: 'http://nominatim.test', cacheFile: tmpCache(), minIntervalMs: 0,
+    proxy: resolveProxyConfig({ APP_PROXY_URL: '127.0.0.1:1' }),
+  });
+  await assert.rejects(geocoder.geocode('Lisbon'));
 });

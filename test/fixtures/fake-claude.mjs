@@ -3,12 +3,20 @@
 // Counter file FAKE_CLAUDE_COUNT tracks calls; FAKE_CLAUDE_STDIN receives the prompt.
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 
+const PROXY_NAMES = ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'NO_PROXY', 'no_proxy'];
+function dumpEnv(file) {
+  const dump = Object.fromEntries(PROXY_NAMES.map((k) => [k, process.env[k]]));
+  dump.keys = Object.keys(process.env).filter((k) => ['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY'].includes(k.toUpperCase()));
+  writeFileSync(file, JSON.stringify(dump));
+}
 if (process.argv.includes('--help')) {
+  if (process.env.FAKE_CLAUDE_ENV) dumpEnv(process.env.FAKE_CLAUDE_ENV + '.help');
   process.stdout.write(process.env.FAKE_CLAUDE_HELP ?? '--tools <tools...>\n--strict-mcp-config\n--disallowedTools\n');
   process.exit(0);
 }
 const prompt = readFileSync(0, 'utf8');
 if (process.env.FAKE_CLAUDE_STDIN) appendFileSync(process.env.FAKE_CLAUDE_STDIN, prompt + '\n---\n');
+if (process.env.FAKE_CLAUDE_ENV) dumpEnv(process.env.FAKE_CLAUDE_ENV);
 if (process.env.FAKE_CLAUDE_ARGS) writeFileSync(process.env.FAKE_CLAUDE_ARGS, JSON.stringify(process.argv.slice(2)));
 const mode = process.env.FAKE_CLAUDE_MODE || 'good';
 let n = 1;

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClaudeRuntime, resolveSpawn, AgentError, classifyCliFailure, extractJsonCandidates } from '../../server/agent/runtime.mjs';
 import { createFakeRuntime } from '../../server/agent/fakeRuntime.mjs';
+import { resolveProxyConfig } from '../../server/net/proxy.mjs';
 import { createAgentRoutes } from '../../server/routes/agent.mjs';
 
 const stub = `${process.execPath} ${new URL('../fixtures/fake-claude.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')}`;
@@ -246,4 +247,61 @@ test('route: logs one [agent] turn failed line with code, reason and detail', as
   } finally { console.error = origErr; }
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^\[agent\] turn failed: code=agent_failed reason=network exit=1 api_error=connection_failed/);
+});
+
+const PROXY_SENTINELS = { HTTPS_PROXY: 'http://corp.invalid:8080', https_proxy: 'http://corp.invalid:8080' };
+async function withSentinels(fn) {
+  const saved = {};
+  for (const k of [...Object.keys(PROXY_SENTINELS), 'FAKE_CLAUDE_ENV']) saved[k] = process.env[k];
+  Object.assign(process.env, PROXY_SENTINELS);
+  try { await fn(); } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+}
+const envDump = (dir) => join(dir, 'env');
+
+test('APP_PROXY_URL overrides inherited proxy env in the CLI child', async () => {
+  await withSentinels(async () => {
+    process.env.FAKE_CLAUDE_ENV = envDump(mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'fc-env-')));
+    const { rt } = runtime('good', { command: `${stub} --proxy-help-probe`, proxy: resolveProxyConfig({ APP_PROXY_URL: 'localhost:3128' }) });
+    assert.equal((await rt.turn(conv)).kind, 'ready');
+    for (const file of [process.env.FAKE_CLAUDE_ENV, process.env.FAKE_CLAUDE_ENV + '.help']) {
+      const d = JSON.parse(readFileSync(file, 'utf8'));
+      for (const k of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy']) assert.equal(d[k], 'http://localhost:3128', k);
+      assert.equal(d.NO_PROXY, 'localhost,127.0.0.1');
+      assert.equal(d.no_proxy, 'localhost,127.0.0.1');
+      const six = ['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'];
+      assert.deepEqual(d.keys.filter((k) => !six.includes(k)), [], 'no stray case variant in the child env');
+    }
+  });
+});
+
+for (const [name, value] of [['unset', undefined], ['invalid', 'socks5://x:1']]) {
+  test(`${name} APP_PROXY_URL ${name === 'unset' ? 'leaves the inherited proxy env untouched' : 'falls back to inherited env'}`, async () => {
+    await withSentinels(async () => {
+      process.env.FAKE_CLAUDE_ENV = envDump(mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'fc-env-')));
+      const { rt } = runtime('good', { proxy: resolveProxyConfig(value === undefined ? {} : { APP_PROXY_URL: value }) });
+      assert.equal((await rt.turn(conv)).kind, 'ready');
+      const d = JSON.parse(readFileSync(process.env.FAKE_CLAUDE_ENV, 'utf8'));
+      assert.equal(d.HTTPS_PROXY ?? d.https_proxy, 'http://corp.invalid:8080');
+    });
+  });
+}
+
+test('route log redacts proxy credentials', async () => {
+  const lines = [];
+  const origErr = console.error;
+  console.error = (...a) => lines.push(a.join(' '));
+  let res;
+  try {
+    const detail = 'exit=1 api_error=connection_failed stderr="proxy http://alice:s3cret@proxy.corp:8080 refused"';
+    const handler = createAgentRoutes({ agentRuntime: { turn: async () => { throw new AgentError('agent_failed', 'x', { reason: 'network', detail }); } } });
+    res = fakeRes();
+    await handler(fakeReq({ conversation: conv }), res, new URL('http://x/api/agent/turn'));
+  } finally { console.error = origErr; }
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^\[agent\] turn failed: code=agent_failed reason=network/);
+  assert.ok(lines[0].includes('http://***@proxy.corp:8080'));
+  assert.ok(!/s3cret|alice/.test(lines[0]));
+  assert.ok(!/s3cret|alice/.test(JSON.stringify(res.body)));
 });
