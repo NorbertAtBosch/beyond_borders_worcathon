@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createReadOnlyBrowser, ReadOnlyViolationError, HarnessError } from '../../server/search/playwrightHarness.mjs';
 import { startForwardProxy } from '../helpers/forwardProxy.mjs';
 import { resolveProxyConfig } from '../../server/net/proxy.mjs';
+import http from 'node:http';
 import { startTestSite } from '../fixtures/site/server.mjs';
 
 let skip = false;
@@ -187,4 +188,38 @@ test('cookies do not survive into the next withPage', async (t) => {
   } finally {
     await b.close();
   }
+});
+
+test('a navigation to a consent host is followed only when that host is in allowHosts', async (t) => {
+  if (skip) return t.skip(skip);
+  // 127.0.0.1 plays www.google.com, localhost plays consent.google.com. Plain 302 hops are not routed
+  // by Playwright; the consent flow's follow-up document navigation (a meta refresh here) is.
+  const srv = http.createServer((req, res) => {
+    const host = (req.headers.host || '').split(':')[0];
+    if (host === '127.0.0.1' && req.url.startsWith('/flights')) {
+      res.writeHead(302, { location: '/hop' }).end();
+    } else if (host === '127.0.0.1' && req.url === '/hop') {
+      res.writeHead(200, { 'content-type': 'text/html' })
+        .end(`<html><head><meta http-equiv="refresh" content="0;url=http://localhost:${srv.address().port}/ml"></head></html>`);
+    } else if (host === 'localhost' && req.url === '/ml') {
+      res.writeHead(200, { 'content-type': 'text/html' }).end('<html><body>consent</body></html>');
+    } else res.writeHead(404).end();
+  });
+  await new Promise((r) => srv.listen(0, r));
+  const url = `http://127.0.0.1:${srv.address().port}/flights?q=x`;
+  const run = async (allowHosts) => {
+    const b = createReadOnlyBrowser({ allowHosts });
+    try {
+      return await b.withPage(async (page) => {
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await page.waitForTimeout(700);
+        return page.url();
+      });
+    } finally { await b.close(); }
+  };
+  try {
+    assert.match(await run(['127.0.0.1', 'localhost']), /^http:\/\/localhost:\d+\/ml$/);
+    await assert.rejects(run(['127.0.0.1']), (e) => e instanceof ReadOnlyViolationError
+      && e.violations.some((v) => v.reason === 'host not allowed' && v.url.includes('localhost')));
+  } finally { srv.close(); }
 });

@@ -14,3 +14,7 @@ User agent used: `BeyondBordersTravelAgent/0.1 (personal prototype; read-only)`.
 - Fallback: `AF_initDataCallback({key:'ds:1', data:[...]})` script blob (nested arrays of airline, origin, destination, price).
 
 Parsers are unverified against live markup while these are synthetic.
+
+## Live finding (2026-12-16, consent accept run)
+
+The consent wall is a chain of document navigations: `www.google.com/travel/flights` -> 302 -> `consent.google.com/c/o?...` -> `consent.google.com/ml?...`. Playwright's `route()` does not see plain 302 hops, but it does see the follow-up `/ml` navigation, so the browser must be allowed to GET the consent hosts (`allowHosts` includes `CONSENT_HOSTS` when `GOOGLE_CONSENT` is on) and `page.content()` must wait for that navigation to settle. A later live run was routed through `www.google.com/sgsync` instead of the consent wall and ended in `upstream_unavailable` (results are script-loaded), so the real "Accept all" markup, form action, hidden fields and the POST/Location answer were NOT observed; `consent-page.html` stays SYNTHETIC.
