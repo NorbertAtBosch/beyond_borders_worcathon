@@ -7,6 +7,7 @@ import { icon } from '../../web/components/icons.js';
 import { groupByKind, offerMeta, flightTimes, searchPhase, shouldAutoSearch, KIND_ORDER } from '../../web/components/offerView.js';
 import { buildItinerary } from '../../web/components/itinerary.js';
 import { THEME_KEY, readTheme, writeTheme, applyTheme } from '../../web/theme.js';
+import { displayBody } from '../../web/components/notificationBell.js';
 import { photoCreditOf } from '../../web/components/attribution.js';
 
 test('formatMoney / sumByCurrency / formatTotals keep today\'s strings', () => {
@@ -136,7 +137,7 @@ test('buildItinerary groups by day, sorts, keeps undated last, drops nothing', (
   assert.deepEqual(buildItinerary([]), []);
 });
 
-test('providerNotices names each failing provider and labels sample data', async () => {
+test('providerNotices names each failing provider and never adds a sample-data notice', async () => {
   const { providerNotices, isSample } = await import('../../web/components/providerNotice.js');
   const n = providerNotices({
     errors: [
@@ -148,8 +149,8 @@ test('providerNotices names each failing provider and labels sample data', async
   assert.match(n.failures[0].text, /^Google Flights: asks for cookie consent/);
   assert.ok(!n.failures[0].text.includes('does not click consent walls'));
   assert.equal(n.failures[1].text, 'tripadvisor: failed.');
-  assert.match(n.sample.text, /flights and hotels/);
-  assert.deepEqual(providerNotices({ offers: [], errors: [], fallback: null }), { failures: [], sample: null });
+  assert.ok(!('sample' in n));
+  assert.deepEqual(providerNotices({ offers: [], errors: [], fallback: null }), { failures: [] });
   assert.equal(isSample({ providerId: 'fixture' }), true);
   assert.equal(isSample({ providerId: 'x', details: { sampleData: true } }), true);
   assert.equal(isSample({ providerId: 'google-flights', details: {} }), false);
@@ -229,8 +230,14 @@ test('index.html has [data-notifications] inside .appbar-end and links css/notif
   const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
   const end = html.match(/<div class="appbar-end">([\s\S]*?)<\/header>/)[1];
   assert.match(end, /<div class="notif" data-notifications><\/div>/);
-  assert.ok(end.indexOf('tag--sim') < end.indexOf('data-notifications'));
+  assert.doesNotMatch(html, /simulat/i);
   assert.ok(end.indexOf('data-notifications') < end.indexOf('data-theme-toggle'));
   assert.match(html, /<link rel="stylesheet" href="css\/notifications\.css">/);
   assert.match(html, /<main id="view"><\/main>/);
+});
+
+test('displayBody strips the legacy simulated suffix', () => {
+  assert.equal(displayBody('Lisbon · 2026-05-01 · SIM-ABC123 · Simulated – no real booking was made'), 'Lisbon · 2026-05-01 · SIM-ABC123');
+  assert.equal(displayBody('Lisbon · 2026-05-01 · BB-ABC123'), 'Lisbon · 2026-05-01 · BB-ABC123');
+  assert.equal(displayBody(undefined), '');
 });

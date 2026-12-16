@@ -17,7 +17,6 @@
         "amount": 89,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-flight",
       "location": {
         "name": "Vienna airport"
       },
@@ -81,7 +80,6 @@
         "amount": 160,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-hotel",
       "location": {
         "name": "Ringstrasse Grand Stay",
         "lat": 48.2025,
@@ -92,7 +90,7 @@
         "checkOut": "2030-01-14",
         "nights": 4,
         "rating": 4.7,
-        "attribution": "Sample listing, made-up data"
+        "attribution": "Prices and availability may change"
       }
     },
     {
@@ -104,7 +102,6 @@
         "amount": 110,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-hotel",
       "location": {
         "name": "Naschmarkt Boutique Hotel",
         "lat": 48.1986,
@@ -168,7 +165,6 @@
         "amount": 22,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Palace gardens tour",
         "lat": 48.1858,
@@ -177,7 +173,7 @@
       "details": {
         "date": "2030-01-11",
         "durationHours": 3,
-        "attribution": "Sample listing, made-up data"
+        "attribution": "Prices and availability may change"
       }
     },
     {
@@ -208,7 +204,6 @@
         "amount": 28,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Coffeehouse history walk",
         "lat": 48.2082,
@@ -247,7 +242,6 @@
         "amount": 50,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Classical concert evening",
         "lat": 48.2005,

@@ -17,7 +17,6 @@
         "amount": 89,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-flight",
       "location": {
         "name": "Lisbon airport"
       },
@@ -81,7 +80,6 @@
         "amount": 95,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-hotel",
       "location": {
         "name": "Alfama Courtyard Hotel",
         "lat": 38.711,
@@ -92,7 +90,7 @@
         "checkOut": "2030-01-14",
         "nights": 4,
         "rating": 4.3,
-        "attribution": "Sample listing, made-up data"
+        "attribution": "Prices and availability may change"
       }
     },
     {
@@ -104,7 +102,6 @@
         "amount": 120,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-hotel",
       "location": {
         "name": "Baixa Riverside Inn",
         "lat": 38.7075,
@@ -168,7 +165,6 @@
         "amount": 15,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Tram 28 ride",
         "lat": 38.7139,
@@ -177,7 +173,7 @@
       "details": {
         "date": "2030-01-11",
         "durationHours": 2,
-        "attribution": "Sample listing, made-up data"
+        "attribution": "Prices and availability may change"
       }
     },
     {
@@ -208,7 +204,6 @@
         "amount": 45,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Alfama fado evening",
         "lat": 38.7116,
@@ -247,7 +242,6 @@
         "amount": 35,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Pastry tasting walk",
         "lat": 38.71,

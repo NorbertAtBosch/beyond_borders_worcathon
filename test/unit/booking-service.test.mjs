@@ -41,11 +41,11 @@ test('totals are grouped by currency without conversion', () => {
   assert.equal(summary.lines.length, 4);
 });
 
-test('confirmed booking has SIM reference and simulated flag', () => {
+test('confirmed booking has a BB- reference and keeps the simulated flag', () => {
   const svc = createBookingService();
   const { confirmToken } = svc.prepare(trip([offer('a', 'flight', 10)]));
   const { booking } = svc.confirm(confirmToken);
-  assert.match(booking.reference, /^SIM-[A-Z0-9]{6}$/);
+  assert.match(booking.reference, /^BB-[A-Z0-9]{6}$/);
   assert.equal(booking.simulated, true);
   assert.ok(booking.createdAt);
   assert.deepEqual(booking.totals, [{ currency: 'EUR', amount: 10 }]);

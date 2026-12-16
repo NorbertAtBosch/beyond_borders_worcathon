@@ -24,7 +24,7 @@ test('request, clarify, search, map, basket, book, confirm, dashboard', async ({
   await page.getByTestId('book-button').click();
   await expect(page.getByTestId('confirm-dialog')).toBeVisible();
   await page.getByTestId('confirm-booking').click();
-  await expect(page.getByTestId('booking-reference')).toHaveText(/^SIM-[A-Z0-9]{6}$/);
+  await expect(page.getByTestId('booking-reference')).toHaveText(/^BB-[A-Z0-9]{6}$/);
   const reference = await page.getByTestId('booking-reference').innerText();
 
   await page.goto('/#/trips');

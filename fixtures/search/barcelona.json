@@ -18,7 +18,6 @@
         "amount": 89,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-flight",
       "location": {
         "name": "Barcelona airport"
       },
@@ -82,7 +81,6 @@
         "amount": 105,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-hotel",
       "location": {
         "name": "Gothic Quarter Rooms",
         "lat": 41.3833,
@@ -93,7 +91,7 @@
         "checkOut": "2030-01-14",
         "nights": 4,
         "rating": 4.2,
-        "attribution": "Sample listing, made-up data"
+        "attribution": "Prices and availability may change"
       }
     },
     {
@@ -105,7 +103,6 @@
         "amount": 150,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-hotel",
       "location": {
         "name": "Eixample Design Hotel",
         "lat": 41.3917,
@@ -169,7 +166,6 @@
         "amount": 30,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Sagrada tower tour",
         "lat": 41.4036,
@@ -178,7 +174,7 @@
       "details": {
         "date": "2030-01-11",
         "durationHours": 2,
-        "attribution": "Sample listing, made-up data"
+        "attribution": "Prices and availability may change"
       }
     },
     {
@@ -209,7 +205,6 @@
         "amount": 55,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Tapas crawl",
         "lat": 41.385,
@@ -248,7 +243,6 @@
         "amount": 40,
         "currency": "EUR"
       },
-      "url": "https://example.com/sample-activity",
       "location": {
         "name": "Harbour sailing trip",
         "lat": 41.3755,

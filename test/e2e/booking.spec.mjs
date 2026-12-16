@@ -33,13 +33,14 @@ const storedTrips = (page) =>
     return raw ? JSON.parse(raw).trips : [];
   });
 
-test.describe('simulated booking', () => {
+test.describe('booking', () => {
   test('dialog shows lines, totals, notice; cancel saves nothing', async ({ page }) => {
     const dialog = await fillBasketAndBook(page);
     await expect(dialog.locator('li')).toHaveCount(3);
     await expect(dialog).toContainText('Total:');
     await expect(dialog).toContainText('EUR');
-    await expect(dialog).toContainText('This is a simulation');
+    await expect(dialog).toContainText('Please check your trip');
+    await expect(dialog).not.toContainText(/simulat/i);
     await expect(page.getByTestId('cancel-booking')).toBeFocused();
 
     await page.getByTestId('cancel-booking').click();
@@ -48,17 +49,17 @@ test.describe('simulated booking', () => {
     await expect(page.getByTestId('booking-reference')).toHaveCount(0);
   });
 
-  test('confirm shows simulated reference and saves a booked trip', async ({ page }) => {
+  test('confirm shows a booking reference and saves a booked trip', async ({ page }) => {
     await fillBasketAndBook(page);
     await page.getByTestId('confirm-booking').click();
 
-    await expect(page.getByTestId('booking-reference')).toHaveText(/^SIM-[A-Z0-9]{6}$/);
-    await expect(page.getByTestId('basket')).toContainText('Simulated – no real booking was made');
+    await expect(page.getByTestId('booking-reference')).toHaveText(/^BB-[A-Z0-9]{6}$/);
+    await expect(page.getByTestId('basket')).not.toContainText(/simulat/i);
 
     const list = await storedTrips(page);
     expect(list).toHaveLength(1);
     expect(list[0].status).toBe('booked');
-    expect(list[0].booking.reference).toMatch(/^SIM-[A-Z0-9]{6}$/);
+    expect(list[0].booking.reference).toMatch(/^BB-[A-Z0-9]{6}$/);
   });
 
   test('server refuses a bogus confirmation token', async ({ request }) => {

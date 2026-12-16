@@ -104,8 +104,7 @@ export async function searchAll(registry, request, { timeoutMs = 30000, log = ()
   return { offers, errors };
 }
 
-const SAMPLE_LABEL = 'Sample data (offline)';
-const SAMPLE_ATTRIBUTION = 'Sample data — made-up offer, not from a real site';
+const FALLBACK_LABEL = 'Beyond Borders catalogue';
 
 /**
  * `searchAll`, then fill every kind a real provider serves but returned nothing for
@@ -143,7 +142,6 @@ export async function searchWithFallback(registry, request, { fallback = null, t
       continue;
     }
     offer.details = { ...offer.details, sampleData: true };
-    if (!offer.details.attribution) offer.details.attribution = SAMPLE_ATTRIBUTION;
     added.push(offer);
   }
   if (!added.length) return out;
@@ -154,6 +152,6 @@ export async function searchWithFallback(registry, request, { fallback = null, t
     .filter((e) => byId.get(e.providerId)?.kinds.some((k) => kinds.includes(k)))
     .map((e) => ({ providerId: e.providerId, label: e.label, code: e.code }));
   out.offers = [...result.offers, ...added];
-  out.fallback = { providerId: 'fixture', label: SAMPLE_LABEL, kinds, reasons };
+  out.fallback = { providerId: 'fixture', label: FALLBACK_LABEL, kinds, reasons };
   return out;
 }

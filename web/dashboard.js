@@ -125,8 +125,7 @@ export function mountDashboard(root) {
     art.append(photoFor(r.destination || trip.title, 'card'));
     const tags = el('div', { className: 'trip-tags' }, statusTag(trip));
     if (trip.booking?.reference) {
-      tags.append(el('span', { className: 'tag tag--sim' }, 'Simulated'),
-        el('span', { className: 'ref trip-reference', testid: 'trip-reference' }, trip.booking.reference));
+      tags.append(el('span', { className: 'ref trip-reference', testid: 'trip-reference' }, trip.booking.reference));
     }
     li.append(art, el('div', { className: 'trip-body' },
       el('h2', { className: 'display trip-city' }, trip.title || r.destination || 'Trip'),
@@ -177,7 +176,6 @@ export function mountDashboard(root) {
     const art = el('div', { className: 'trip-art' });
     art.append(photoFor(r.destination || trip.title, 'detail'));
     const tags = el('div', { className: 'trip-tags' }, statusTag(trip));
-    if (trip.booking?.reference) tags.append(el('span', { className: 'tag tag--sim' }, 'Simulated'));
     const info = el('div', { className: 'trip-info' },
       el('h1', { className: 'h-screen' }, trip.title || r.destination || 'Trip'),
       el('p', { className: 'meta' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'} · ${travellersText(r.travellers)} · ${trip.status || 'draft'}`),

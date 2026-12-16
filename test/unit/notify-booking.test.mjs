@@ -13,10 +13,10 @@ function memStorage() {
 }
 
 const request = { destination: 'Lisbon', startDate: '2026-05-01', endDate: '2026-05-05' };
-const booking = { reference: 'SIM-ABC123' };
+const booking = { reference: 'BB-ABC123' };
 const tick = () => new Promise((r) => setImmediate(r));
 
-test('notifyTripBooked creates a simulated \'Trip booked\' item with destination, dates and SIM- reference, pending facts', () => {
+test('notifyTripBooked creates a simulated \'Trip booked\' item with destination, dates and reference, pending facts', () => {
   const storage = memStorage();
   const item = notifyTripBooked({ request, booking }, { fetchFacts: () => new Promise(() => {}), storage });
   assert.equal(item.title, 'Trip booked');
@@ -24,7 +24,7 @@ test('notifyTripBooked creates a simulated \'Trip booked\' item with destination
   assert.equal(item.simulated, true);
   assert.equal(item.factsState, 'pending');
   assert.deepEqual(item.subject, { destination: 'Lisbon', startDate: '2026-05-01' });
-  assert.equal(item.body, 'Lisbon · 2026-05-01 – 2026-05-05 · SIM-ABC123 · Simulated – no real booking was made');
+  assert.equal(item.body, 'Lisbon · 2026-05-01 – 2026-05-05 · BB-ABC123');
   assert.equal(loadNotifications(storage).length, 1);
 });
 

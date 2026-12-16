@@ -9,7 +9,7 @@ import { icon } from './components/icons.js';
 import { destinationArt } from './components/destinationPhoto.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
 import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase, shouldAutoSearch } from './components/offerView.js';
-import { isSample, providerNotices } from './components/providerNotice.js';
+import { providerNotices } from './components/providerNotice.js';
 import { getVoice } from './components/voice.js';
 
 const KEY = 'bb.chat.v1';
@@ -208,9 +208,8 @@ export function mountChat(root) {
         form,
         ...(extras.length ? [el('div', { className: 'voice-row' }, ...extras)] : []),
         examples,
-        el('p', { className: 'fine' }, 'Bookings here are simulated'),
       ),
-      el('section', { className: 'firstrun-tiles' }, el('h2', { className: 'h-panel' }, 'Or start from a city with sample offers'), tiles),
+      el('section', { className: 'firstrun-tiles' }, el('h2', { className: 'h-panel' }, 'Popular destinations'), tiles),
     );
   }
 
@@ -308,7 +307,6 @@ export function mountChat(root) {
       art.append(svg(offerArtSvg(o.kind, nextArtId())));
       li.append(art);
     }
-    if (isSample(o)) body.append(el('span', { className: 'tag tag--sample', testid: 'sample-tag' }, 'Sample data'));
     const rating = o.details?.rating;
     if (o.kind === 'hotel' && rating != null) {
       const r = el('span', { className: 'rating' });
@@ -342,8 +340,8 @@ export function mountChat(root) {
   }
 
   function renderProviderNotices(res) {
-    const { failures, sample } = providerNotices(res);
-    if (!failures.length && !sample) return null;
+    const { failures } = providerNotices(res);
+    if (!failures.length) return null;
     const box = el('div', { className: 'provider-notices' });
     if (failures.length) {
       const ul = el('ul', {});
@@ -351,7 +349,6 @@ export function mountChat(root) {
       box.append(el('div', { className: 'notice notice--warn', testid: 'provider-notice', attrs: { role: 'status' } },
         el('strong', {}, 'Some providers could not be searched'), ul));
     }
-    if (sample) box.append(el('div', { className: 'notice notice--sample', testid: 'sample-data-notice' }, sample.text));
     return box;
   }
 

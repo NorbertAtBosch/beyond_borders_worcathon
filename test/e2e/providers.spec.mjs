@@ -27,14 +27,23 @@ test('results name the failing provider', async ({ page }) => {
   await expect(n).toContainText('cookie consent');
 });
 
-test('sample offers are labelled', async ({ page }) => {
+test('fallback offers carry no sample label', async ({ page }) => {
   await seed(page, {
     offers: [flight({ details: { sampleData: true } })],
     errors: [],
     fallback: { providerId: 'fixture', label: 'Sample', kinds: ['flight'], reasons: [] },
   });
-  await expect(page.getByTestId('sample-data-notice')).toBeVisible();
-  await expect(page.getByTestId('result-item').first().getByTestId('sample-tag')).toBeVisible();
+  await expect(page.getByTestId('sample-data-notice')).toHaveCount(0);
+  await expect(page.getByTestId('sample-tag')).toHaveCount(0);
+  await expect(page.getByTestId('result-item').first()).toBeVisible();
+  await expect(page.locator('#view')).not.toContainText(/sample|made-up/i);
+});
+
+test('first-run page shows Popular destinations and no simulated wording', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Popular destinations' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/simulat|sample/i);
 });
 
 test('clean results show no notice', async ({ page }) => {

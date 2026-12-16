@@ -132,15 +132,16 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('T-E7 booking success shows reference with a Simulated tag and the sim-note', async ({ page }) => {
+test('T-E7 booking success shows a BB- reference and no simulated wording', async ({ page }) => {
   await toResults(page);
   for (const id of ['lisbon-fl-1', 'lisbon-ho-1']) await page.locator(`.result-item[data-offer-id="${id}"]`).getByTestId('add-to-trip').click();
   await page.getByTestId('book-button').click();
   await page.getByTestId('confirm-booking').click();
   const ok = page.locator('.booking-success');
-  await expect(ok.getByTestId('booking-reference')).toHaveText(/^SIM-[A-Z0-9]{6}$/);
-  await expect(ok.locator('.tag--sim')).toBeVisible();
-  await expect(ok.locator('.sim-note')).toHaveText('Simulated – no real booking was made');
+  await expect(ok.getByTestId('booking-reference')).toHaveText(/^BB-[A-Z0-9]{6}$/);
+  await expect(ok.locator('.tag--sim')).toHaveCount(0);
+  await expect(ok).not.toContainText(/simulat/i);
+  await expect(ok.locator('.sim-note')).toHaveCount(0);
 });
 
 test('T-E8 desktop 1440x900: three columns side by side, Book visible without scrolling', async ({ page }) => {
@@ -216,7 +217,7 @@ async function seed(page, trips) {
   await page.goto('/#/trips');
   await page.reload();
 }
-const booked = { status: 'booked', booking: { reference: 'SIM-ABC123', createdAt: '2026-01-01T00:00:00.000Z', totals: [{ currency: 'EUR', amount: 215 }] } };
+const booked = { status: 'booked', booking: { reference: 'BB-ABC123', createdAt: '2026-01-01T00:00:00.000Z', totals: [{ currency: 'EUR', amount: 215 }] } };
 
 test('T-E11 trips: filter narrows cards; All restores; Lisbon shows city art', async ({ page }) => {
   await seed(page, [trip('a', 'Lisbon', '2027-05-01', booked), trip('b', 'Porto', '2027-06-01')]);
@@ -341,4 +342,14 @@ test('T-E18 compact summary shows destination art banner, hidden on mobile', asy
   await expect(art.getByTestId('dest-photo')).toHaveAttribute('data-state', 'fallback');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(art).toBeHidden();
+});
+
+test('T-E19 trips list and detail show no Simulated tag', async ({ page }) => {
+  const ref = { status: 'booked', booking: { reference: 'BB-ABC123', createdAt: '2026-01-01T00:00:00.000Z', totals: [{ currency: 'EUR', amount: 215 }] } };
+  await seed(page, [trip('a', 'Lisbon', '2027-05-01', ref)]);
+  await expect(page.getByTestId('trip-reference')).toHaveText('BB-ABC123');
+  await expect(page.getByTestId('trip-card')).not.toContainText(/simulat/i);
+  await page.getByTestId('trip-open').click();
+  await expect(page.getByTestId('trip-detail')).toBeVisible();
+  await expect(page.getByTestId('trip-detail')).not.toContainText(/simulat/i);
 });

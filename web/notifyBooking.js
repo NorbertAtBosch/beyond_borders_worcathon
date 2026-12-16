@@ -35,7 +35,7 @@ export function notifyTripBooked(input, { fetchFacts = destinationFacts, storage
     const item = notify({
       kind: 'booking',
       title: 'Trip booked',
-      body: `${destination} · ${dates} · ${booking.reference} · Simulated – no real booking was made`,
+      body: `${destination} · ${dates} · ${booking.reference}`,
       simulated: true,
       factsPending: true,
       subject,
