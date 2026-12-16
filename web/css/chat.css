@@ -130,6 +130,21 @@
 @media (prefers-reduced-motion: reduce) {
   .results-scroll { scroll-behavior: auto; }
 }
+.mic-btn { padding: 0; width: 40px; min-width: 40px; }
+.mic-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.composer.is-listening { border-color: var(--accent); }
+.composer.is-listening .mic-btn { color: var(--accent-ink); animation: mic-pulse 1.4s var(--ease-out) infinite; }
+@keyframes mic-pulse {
+  from { box-shadow: 0 0 0 0 var(--accent); }
+  to { box-shadow: 0 0 0 6px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer.is-listening .mic-btn { animation: none; box-shadow: 0 0 0 3px var(--accent); }
+}
+.voice-row { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; }
+.voice-autosend { display: inline-flex; gap: var(--s-2); align-items: center; }
+.voice-message:empty { display: none; }
+.voice-notice { display: grid; gap: var(--s-2); }
 .provider-notices { display: grid; gap: var(--s-2); }
 .notice { border: 1px solid; border-radius: var(--r-2, 8px); padding: var(--s-2) var(--s-3); }
 .notice ul { margin: var(--s-1) 0 0; padding-left: var(--s-4); }
