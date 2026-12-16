@@ -15,14 +15,14 @@ import { getVoice } from './components/voice.js';
 const KEY = 'bb.chat.v1';
 const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
 const EXAMPLES = [
-  'A long weekend in Lisbon in March for two',
-  'Three nights in Barcelona in April, just me',
-  'Vienna in January with my partner',
+  'A long weekend in Lisbon in March for two, starting from Berlin',
+  'Three nights in Barcelona in April, just me, starting from London',
+  'Vienna in January with my partner, starting from Bucharest',
 ];
 const CITIES = [
-  { name: 'Lisbon', slug: 'lisbon', prompt: 'A trip to Lisbon please' },
-  { name: 'Barcelona', slug: 'barcelona', prompt: 'A trip to Barcelona please' },
-  { name: 'Vienna', slug: 'vienna', prompt: 'A trip to Vienna please' },
+  { name: 'Lisbon', slug: 'lisbon', prompt: 'A trip to Lisbon please, starting from Paris' },
+  { name: 'Barcelona', slug: 'barcelona', prompt: 'A trip to Barcelona please, starting from Amsterdam' },
+  { name: 'Vienna', slug: 'vienna', prompt: 'A trip to Vienna please, starting from Rome' },
 ];
 
 /** Restore {conversation, turn, results} saved by persist(); tolerates the old bare-array shape. */
