@@ -1,0 +1,13 @@
+.chat { max-width: 960px; margin: 0 auto; }
+.chat-log .msg { margin: 6px 0; padding: 8px 12px; border-radius: 8px; white-space: pre-line; }
+.msg-user { background: #dbeafe; }
+.msg-agent { background: #fff; border: 1px solid #d5dbe3; }
+.chat-form { display: flex; gap: 8px; margin: 12px 0; }
+.chat-form input { flex: 1; padding: 8px; }
+.question-form { display: grid; gap: 10px; background: #fff; padding: 12px; border: 1px solid #d5dbe3; border-radius: 8px; }
+.question label, .question .choice { display: block; }
+.error-banner { background: #fee2e2; border: 1px solid #dc2626; padding: 8px 12px; border-radius: 6px; }
+.thinking { font-style: italic; color: #52606d; }
+.results .map { height: 340px; margin: 12px 0; }
+.result-list { list-style: none; padding: 0; }
+.result-item { padding: 8px; border-bottom: 1px solid #e3e7ec; cursor: pointer; }

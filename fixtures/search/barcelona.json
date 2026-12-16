@@ -1,0 +1,263 @@
+{
+  "destination": "Barcelona",
+  "aliases": [
+    "Barcelona City",
+    "Barna"
+  ],
+  "center": {
+    "lat": 41.3874,
+    "lon": 2.1686
+  },
+  "offers": [
+    {
+      "id": "barcelona-fl-1",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Nordwind Air FRA to BCN",
+      "price": {
+        "amount": 89,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-flight",
+      "location": {
+        "name": "Barcelona airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "BCN",
+        "departAt": "2030-01-10T07:15",
+        "arriveAt": "2030-01-10T10:05",
+        "carrier": "Nordwind Air",
+        "stops": 0
+      }
+    },
+    {
+      "id": "barcelona-fl-2",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Costa Wings FRA to BCN",
+      "price": {
+        "amount": 119,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Barcelona airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "BCN",
+        "departAt": "2030-01-10T11:40",
+        "arriveAt": "2030-01-10T14:30",
+        "carrier": "Costa Wings",
+        "stops": 0
+      }
+    },
+    {
+      "id": "barcelona-fl-3",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Sunline Express FRA to BCN",
+      "price": {
+        "amount": 149,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Barcelona airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "BCN",
+        "departAt": "2030-01-10T18:05",
+        "arriveAt": "2030-01-10T20:55",
+        "carrier": "Sunline Express",
+        "stops": 1
+      }
+    },
+    {
+      "id": "barcelona-ho-1",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Gothic Quarter Rooms",
+      "price": {
+        "amount": 105,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-hotel",
+      "location": {
+        "name": "Gothic Quarter Rooms",
+        "lat": 41.3833,
+        "lon": 2.177
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.2,
+        "attribution": "Sample listing, made-up data"
+      }
+    },
+    {
+      "id": "barcelona-ho-2",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Eixample Design Hotel",
+      "price": {
+        "amount": 150,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-hotel",
+      "location": {
+        "name": "Eixample Design Hotel",
+        "lat": 41.3917,
+        "lon": 2.1649
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.6
+      }
+    },
+    {
+      "id": "barcelona-ho-3",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Barceloneta Beach Stay",
+      "price": {
+        "amount": 130,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Barceloneta Beach Stay",
+        "lat": 41.3809,
+        "lon": 2.1895
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.1
+      }
+    },
+    {
+      "id": "barcelona-ho-4",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Gracia Garden Hostel",
+      "price": {
+        "amount": 70,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Gracia Garden Hostel",
+        "lat": 41.4036,
+        "lon": 2.157
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 3.9
+      }
+    },
+    {
+      "id": "barcelona-ac-1",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Sagrada tower tour",
+      "price": {
+        "amount": 30,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Sagrada tower tour",
+        "lat": 41.4036,
+        "lon": 2.1744
+      },
+      "details": {
+        "date": "2030-01-11",
+        "durationHours": 2,
+        "attribution": "Sample listing, made-up data"
+      }
+    },
+    {
+      "id": "barcelona-ac-2",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Park walk and mosaics",
+      "price": {
+        "amount": 14,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Park walk and mosaics",
+        "lat": 41.4145,
+        "lon": 2.1527
+      },
+      "details": {
+        "date": "2030-01-12",
+        "durationHours": 2
+      }
+    },
+    {
+      "id": "barcelona-ac-3",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Tapas crawl",
+      "price": {
+        "amount": 55,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Tapas crawl",
+        "lat": 41.385,
+        "lon": 2.1734
+      },
+      "details": {
+        "date": "2030-01-13",
+        "durationHours": 3
+      }
+    },
+    {
+      "id": "barcelona-ac-4",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Montjuic cable car",
+      "price": {
+        "amount": 18,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Montjuic cable car",
+        "lat": 41.3641,
+        "lon": 2.165
+      },
+      "details": {
+        "date": "2030-01-11",
+        "durationHours": 2
+      }
+    },
+    {
+      "id": "barcelona-ac-5",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Harbour sailing trip",
+      "price": {
+        "amount": 40,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Harbour sailing trip",
+        "lat": 41.3755,
+        "lon": 2.183
+      },
+      "details": {
+        "date": "2030-01-12",
+        "durationHours": 2
+      }
+    }
+  ]
+}

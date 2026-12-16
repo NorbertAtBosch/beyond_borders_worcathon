@@ -1,0 +1,262 @@
+{
+  "destination": "Lisbon",
+  "aliases": [
+    "Lisboa"
+  ],
+  "center": {
+    "lat": 38.7223,
+    "lon": -9.1393
+  },
+  "offers": [
+    {
+      "id": "lisbon-fl-1",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Nordwind Air FRA to LIS",
+      "price": {
+        "amount": 89,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-flight",
+      "location": {
+        "name": "Lisbon airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "LIS",
+        "departAt": "2030-01-10T07:15",
+        "arriveAt": "2030-01-10T10:05",
+        "carrier": "Nordwind Air",
+        "stops": 0
+      }
+    },
+    {
+      "id": "lisbon-fl-2",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Sunline Express FRA to LIS",
+      "price": {
+        "amount": 119,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Lisbon airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "LIS",
+        "departAt": "2030-01-10T11:40",
+        "arriveAt": "2030-01-10T14:30",
+        "carrier": "Sunline Express",
+        "stops": 0
+      }
+    },
+    {
+      "id": "lisbon-fl-3",
+      "providerId": "fixture",
+      "kind": "flight",
+      "title": "Atlantic Hopper FRA to LIS",
+      "price": {
+        "amount": 149,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Lisbon airport"
+      },
+      "details": {
+        "from": "FRA",
+        "to": "LIS",
+        "departAt": "2030-01-10T18:05",
+        "arriveAt": "2030-01-10T20:55",
+        "carrier": "Atlantic Hopper",
+        "stops": 1
+      }
+    },
+    {
+      "id": "lisbon-ho-1",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Alfama Courtyard Hotel",
+      "price": {
+        "amount": 95,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-hotel",
+      "location": {
+        "name": "Alfama Courtyard Hotel",
+        "lat": 38.711,
+        "lon": -9.129
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.3,
+        "attribution": "Sample listing, made-up data"
+      }
+    },
+    {
+      "id": "lisbon-ho-2",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Baixa Riverside Inn",
+      "price": {
+        "amount": 120,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-hotel",
+      "location": {
+        "name": "Baixa Riverside Inn",
+        "lat": 38.7075,
+        "lon": -9.1365
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.5
+      }
+    },
+    {
+      "id": "lisbon-ho-3",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Bairro Alto Lofts",
+      "price": {
+        "amount": 80,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Bairro Alto Lofts",
+        "lat": 38.7132,
+        "lon": -9.145
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4
+      }
+    },
+    {
+      "id": "lisbon-ho-4",
+      "providerId": "fixture",
+      "kind": "hotel",
+      "title": "Belem Garden Suites",
+      "price": {
+        "amount": 140,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Belem Garden Suites",
+        "lat": 38.697,
+        "lon": -9.206
+      },
+      "details": {
+        "checkIn": "2030-01-10",
+        "checkOut": "2030-01-14",
+        "nights": 4,
+        "rating": 4.6
+      }
+    },
+    {
+      "id": "lisbon-ac-1",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Tram 28 ride",
+      "price": {
+        "amount": 15,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Tram 28 ride",
+        "lat": 38.7139,
+        "lon": -9.1334
+      },
+      "details": {
+        "date": "2030-01-11",
+        "durationHours": 2,
+        "attribution": "Sample listing, made-up data"
+      }
+    },
+    {
+      "id": "lisbon-ac-2",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Belem tower visit",
+      "price": {
+        "amount": 12,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Belem tower visit",
+        "lat": 38.6916,
+        "lon": -9.216
+      },
+      "details": {
+        "date": "2030-01-12",
+        "durationHours": 2
+      }
+    },
+    {
+      "id": "lisbon-ac-3",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Alfama fado evening",
+      "price": {
+        "amount": 45,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Alfama fado evening",
+        "lat": 38.7116,
+        "lon": -9.129
+      },
+      "details": {
+        "date": "2030-01-13",
+        "durationHours": 3
+      }
+    },
+    {
+      "id": "lisbon-ac-4",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Sintra day trip",
+      "price": {
+        "amount": 60,
+        "currency": "EUR"
+      },
+      "location": {
+        "name": "Sintra day trip",
+        "lat": 38.797,
+        "lon": -9.39
+      },
+      "details": {
+        "date": "2030-01-11",
+        "durationHours": 8
+      }
+    },
+    {
+      "id": "lisbon-ac-5",
+      "providerId": "fixture",
+      "kind": "activity",
+      "title": "Pastry tasting walk",
+      "price": {
+        "amount": 35,
+        "currency": "EUR"
+      },
+      "url": "https://example.com/sample-activity",
+      "location": {
+        "name": "Pastry tasting walk",
+        "lat": 38.71,
+        "lon": -9.138
+      },
+      "details": {
+        "date": "2030-01-12",
+        "durationHours": 3
+      }
+    }
+  ]
+}
