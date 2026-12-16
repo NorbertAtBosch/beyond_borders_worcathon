@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { formatMoney, sumByCurrency, formatTotals, pinLabel, budgetShare } from '../../web/format.js';
 import { citySlug, cityArtSrc, offerArtSvg, nextArtId } from '../../web/components/art.js';
 import { icon } from '../../web/components/icons.js';
-import { groupByKind, offerMeta, flightTimes, searchPhase, KIND_ORDER } from '../../web/components/offerView.js';
+import { groupByKind, offerMeta, flightTimes, searchPhase, shouldAutoSearch, KIND_ORDER } from '../../web/components/offerView.js';
 import { buildItinerary } from '../../web/components/itinerary.js';
 import { THEME_KEY, readTheme, writeTheme, applyTheme } from '../../web/theme.js';
 
@@ -149,4 +149,24 @@ test('providerNotices names each failing provider and labels sample data', async
   assert.equal(isSample({ providerId: 'fixture' }), true);
   assert.equal(isSample({ providerId: 'x', details: { sampleData: true } }), true);
   assert.equal(isSample({ providerId: 'google-flights', details: {} }), false);
+});
+
+test('shouldAutoSearch truth table', () => {
+  const t = { kind: 'ready', request: { destination: 'Lisbon' } };
+  const base = { turn: t, results: null, busy: false, error: '', startedFor: null };
+  assert.equal(shouldAutoSearch(base), true);
+  assert.equal(shouldAutoSearch({ ...base, startedFor: t }), false);
+  assert.equal(shouldAutoSearch({ ...base, busy: true }), false);
+  assert.equal(shouldAutoSearch({ ...base, error: 'x' }), false);
+  assert.equal(shouldAutoSearch({ ...base, results: { offers: [] } }), false);
+  assert.equal(shouldAutoSearch({ ...base, turn: { kind: 'clarify', request: {} } }), false);
+  assert.equal(shouldAutoSearch({ ...base, turn: null }), false);
+  assert.equal(shouldAutoSearch({ ...base, turn: { kind: 'ready' } }), false);
+  assert.equal(shouldAutoSearch({ ...base, turn: { ...t }, startedFor: t }), true);
+});
+
+test('chat.js has no search-button and no non-compact summary', () => {
+  const src = readFileSync(new URL('../../web/chat.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('search-button'));
+  assert.ok(!src.includes('compact: false'));
 });

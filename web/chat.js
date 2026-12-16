@@ -7,7 +7,7 @@ import { el, svg } from './dom.js';
 import { formatMoney } from './format.js';
 import { icon } from './components/icons.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
-import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase } from './components/offerView.js';
+import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase, shouldAutoSearch } from './components/offerView.js';
 import { isSample, providerNotices } from './components/providerNotice.js';
 
 const KEY = 'bb.chat.v1';
@@ -63,6 +63,8 @@ export function mountChat(root) {
   let map = null;
   /** @type {'list'|'map'} */
   let viewMode = 'list';
+  /** The ready turn a search was started for (not persisted). */
+  let searchStartedFor = null;
 
   const persist = () => {
     try {
@@ -85,8 +87,15 @@ export function mountChat(root) {
       error = e?.message || 'Something went wrong.';
     } finally {
       busy = false;
-      render();
+      if (!startSearchIfReady()) render();
     }
+  }
+
+  function startSearchIfReady() {
+    if (!shouldAutoSearch({ turn, results, busy, error, startedFor: searchStartedFor })) return false;
+    searchStartedFor = turn;
+    run(doSearch, 'search');
+    return true;
   }
 
   async function sendConversation() {
@@ -184,43 +193,17 @@ export function mountChat(root) {
     );
   }
 
-  function summaryCard({ compact }) {
+  function summaryCard() {
     const r = turn?.request || results?.request || {};
     const art = el('div', { className: 'summary-art' });
     const src = cityArtSrc(r.destination);
     if (src) art.append(el('img', { src, width: 800, height: 400, alt: '' }));
     else art.append(svg(offerArtSvg('trip', nextArtId())));
 
-    const facts = el('dl', { className: 'facts' });
-    const fact = (k, v) => {
-      if (v === undefined || v === null || v === '') return;
-      facts.append(el('div', {}, el('dt', { className: 'label' }, k), el('dd', { className: 'meta' }, v)));
-    };
-    fact('From', r.origin);
-    if (r.travellers) {
-      const { adults = 0, children = 0 } = r.travellers;
-      fact('Travellers', `${adults} adult${adults === 1 ? '' : 's'}${children ? `, ${children} child${children === 1 ? '' : 'ren'}` : ''}`);
-    }
-    if (r.budget) fact('Budget', formatMoney(r.budget));
-    if (Array.isArray(r.interests) && r.interests.length) {
-      const dd = el('dd', { className: 'chip-row' });
-      for (const i of r.interests) dd.append(el('span', { className: 'tag' }, i));
-      facts.append(el('div', {}, el('dt', { className: 'label' }, 'Interests'), dd));
-    }
-
-    const card = el('article', { className: compact ? 'panel trip-summary trip-summary--compact' : 'panel trip-summary', testid: 'summary' });
+    const card = el('article', { className: 'panel trip-summary trip-summary--compact', testid: 'summary' });
     card.append(art, el('h2', { className: 'display' }, r.destination || 'Your trip'),
-      el('p', { className: 'meta' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'}`));
-    if (compact) {
-      card.append(el('span', { className: 'tag' }, `Searched · ${results.offers.length} ${results.offers.length === 1 ? 'offer' : 'offers'}`));
-      return card;
-    }
-    card.append(facts, el('p', { className: 'summary-text' }, turn.summary));
-    const b = el('button', { type: 'button', className: 'btn btn--primary btn--lg', testid: 'search-button', disabled: busy }, 'Search');
-    b.addEventListener('click', () => {
-      run(doSearch, 'search');
-    });
-    card.append(b);
+      el('p', { className: 'meta' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'}`),
+      el('span', { className: 'tag' }, `Searched · ${results.offers.length} ${results.offers.length === 1 ? 'offer' : 'offers'}`));
     return card;
   }
 
@@ -231,8 +214,10 @@ export function mountChat(root) {
         el('div', { className: 'skeleton offer-art' }),
         el('div', { className: 'offer-body' }, el('div', { className: 'skeleton skeleton--title' }), el('div', { className: 'skeleton skeleton--line' }))));
     }
+    const r = turn?.request || {};
     return el('div', { className: 'state-loading panel' },
-      el('p', { className: 'thinking h-panel', testid: 'thinking', attrs: { role: 'status' } }, 'Searching for offers…'), skel);
+      el('p', { className: 'thinking h-panel', testid: 'thinking', attrs: { role: 'status' } }, 'Searching for offers…'),
+      el('p', { className: 'meta' }, `${r.destination ?? ''} · ${r.startDate ?? '?'} – ${r.endDate ?? '?'}`), skel);
   }
 
   function renderChatCol() {
@@ -255,7 +240,7 @@ export function mountChat(root) {
       log.append(alert);
     }
     col.append(head, log);
-    if (results) col.append(summaryCard({ compact: true }));
+    if (results) col.append(summaryCard());
     col.append(chatForm({ hero: false }).form);
     return col;
   }
@@ -271,8 +256,6 @@ export function mountChat(root) {
       stage.append(el('div', { className: 'bubble bubble--agent' }, 'A few quick questions, then I\'ll search.'), form);
     } else if (busy && busyKind === 'search') {
       stage.append(loadingPanel());
-    } else if (turn?.kind === 'ready') {
-      stage.append(summaryCard({ compact: false }));
     }
     return stage;
   }
@@ -492,4 +475,5 @@ export function mountChat(root) {
   }
 
   render();
+  startSearchIfReady();
 }

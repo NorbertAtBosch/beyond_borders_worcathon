@@ -13,9 +13,8 @@ async function fillBasketAndBook(page) {
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
 
-  await expect(page.getByTestId('summary')).toContainText('Lisbon');
-  await page.getByTestId('search-button').click();
   await expect(page.getByTestId('result-item').first()).toBeVisible();
+  await expect(page.getByTestId('summary')).toContainText('Lisbon');
 
   for (const id of OFFER_IDS) {
     await page.locator(`[data-offer-id="${id}"]`).getByTestId('add-to-trip').click();

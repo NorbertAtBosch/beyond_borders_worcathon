@@ -9,9 +9,8 @@ async function searchLisbon(page) {
   await form.locator('input[type=date]').fill('2027-03-10');
   await form.locator('input[type=number]').fill('2');
   await page.getByTestId('send-answers').click();
-  await expect(page.getByTestId('summary')).toContainText('Lisbon');
-  await page.getByTestId('search-button').click();
   await expect(page.getByTestId('result-item').first()).toBeVisible();
+  await expect(page.getByTestId('summary')).toContainText('Lisbon');
 }
 
 test.describe('results map', () => {

@@ -38,3 +38,15 @@ export function searchPhase({ conversation, results, busy, error }) {
   if (conversation.length === 0 && !busy && !error) return 'hero';
   return 'plan';
 }
+
+export function shouldAutoSearch({ turn, results, busy, error, startedFor }) {
+  return (
+    turn?.kind === 'ready' &&
+    typeof turn.request === 'object' &&
+    turn.request !== null &&
+    !results &&
+    !busy &&
+    !error &&
+    startedFor !== turn
+  );
+}
