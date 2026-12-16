@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  flightsUrlFor, parseFlights, createGoogleFlightsAdapter,
+  flightsUrlFor, parseFlights, createGoogleFlightsAdapter, consentAcceptEnabled, extractAcceptForm, CONSENT_HOSTS,
 } from '../../server/search/real/googleFlights.mjs';
 import { ReadOnlyViolationError } from '../../server/search/playwrightHarness.mjs';
+import { consentPostHosts } from '../../server/search/real/termsGate.mjs';
 import { createCache, createCooldown } from '../../server/search/real/kit.mjs';
 import { flightTimes } from '../../web/components/offerView.js';
 import { runAdapterContract } from '../helpers/adapterContract.mjs';
@@ -18,21 +19,37 @@ const request = {
 };
 const noWait = async () => {};
 
-function stubBrowser(content, { status = 200, finalUrl = `${BASE}?q=x`, throwOnPage } = {}) {
-  const calls = { goto: [], withPage: 0 };
+function stubBrowser(content, { status = 200, finalUrl = `${BASE}?q=x`, throwOnPage, pages, post = { status: 303, location: null } } = {}) {
+  const calls = { goto: [], withPage: 0, post: [] };
   return {
     calls,
     async withPage(fn) {
       calls.withPage += 1;
       if (throwOnPage) throw throwOnPage;
+      let cur = pages ? pages[0] : { content, status, finalUrl };
+      const tools = {
+        async postForm(action, fields) {
+          calls.post.push({ action, fields });
+          if (post instanceof Error) throw post;
+          return post;
+        },
+      };
       return fn({
-        async goto(url, opts) { calls.goto.push([url, opts]); return { status: () => status }; },
-        url: () => finalUrl,
-        async content() { return content; },
-      });
+        async goto(url, opts) {
+          if (pages) cur = pages[Math.min(calls.goto.length, pages.length - 1)];
+          calls.goto.push([url, opts]);
+          return { status: () => cur.status ?? 200 };
+        },
+        url: () => cur.finalUrl ?? `${BASE}?q=x`,
+        async content() { return cur.content; },
+      }, tools);
     },
   };
 }
+const OFF = { env: { GOOGLE_CONSENT: 'off' } };
+const consentPage = { content: consent, finalUrl: 'https://consent.google.com/m?continue=x' };
+const resultsPage = { content: results, finalUrl: `${BASE}?q=x` };
+const flightsUrl = flightsUrlFor(BASE, request);
 const make = (browser, extra = {}) => createGoogleFlightsAdapter({ browser, throttle: noWait, ...extra });
 
 test('flightsUrlFor builds the /travel/flights query and never a search path', () => {
@@ -92,8 +109,8 @@ test('no origin returns [] without fetching', async () => {
 
 test('consent redirect and recorded consent page give consent_required', async () => {
   await assert.rejects(
-    make(stubBrowser('', { finalUrl: 'https://consent.google.com/c/o?x=1' })).search(request), { code: 'consent_required' });
-  await assert.rejects(make(stubBrowser(consent)).search(request), { code: 'consent_required' });
+    make(stubBrowser('', { finalUrl: 'https://consent.google.com/c/o?x=1' }), OFF).search(request), { code: 'consent_required' });
+  await assert.rejects(make(stubBrowser(consent), OFF).search(request), { code: 'consent_required' });
 });
 
 test('read-only violation to a consent host maps to consent_required, others pass through', async () => {
@@ -120,7 +137,7 @@ test('result markup without any usable price returns [] and caches nothing', asy
 
 test('cooldown after consent_required skips the browser', async () => {
   const browser = stubBrowser(consent);
-  const adapter = make(browser, { cooldown: createCooldown({ ms: 60000 }) });
+  const adapter = make(browser, { ...OFF, cooldown: createCooldown({ ms: 60000 }) });
   await assert.rejects(adapter.search(request), { code: 'consent_required' });
   await assert.rejects(adapter.search(request), { code: 'consent_required' });
   assert.equal(browser.calls.withPage, 1);
@@ -145,4 +162,116 @@ test('caps at 15 offers', async () => {
   const items = Array.from({ length: 25 }, (_, i) =>
     `<div aria-label="From ${100 + i} euros round trip total. Nonstop flight with Air ${i}. Leaves A at 07:15 on Monday, March 3 and arrives at B at 09:00 on Monday, March 3. Total duration 1 hr 45 min."></div>`).join('');
   assert.equal((await make(stubBrowser(items)).search(request)).length, 15);
+});
+
+test('consentAcceptEnabled: unset, empty and accept are on; anything else is off', () => {
+  for (const v of [undefined, '', 'accept', ' ACCEPT ']) assert.equal(consentAcceptEnabled({ GOOGLE_CONSENT: v }), true, String(v));
+  assert.equal(consentAcceptEnabled({}), true);
+  for (const v of ['off', '0', 'false', 'reject']) assert.equal(consentAcceptEnabled({ GOOGLE_CONSENT: v }), false, v);
+});
+
+test('extractAcceptForm reads the Accept form only and rejects unsafe forms', () => {
+  const f = extractAcceptForm(consent, 'https://consent.google.com/m?x=1');
+  assert.equal(f.action, 'https://consent.google.com/save');
+  assert.equal(f.fields.set_eom, 'false');
+  assert.equal(f.fields.gl, 'DE');
+  assert.match(f.fields.continue, /^https:\/\/www\.google\.com\/travel\/flights\?q=.*&hl=en&curr=EUR$/);
+  const form = (action, method = 'POST', label = 'Accept all') => `<form action="${action}" method="${method}"><button>${label}</button></form>`;
+  const u = 'https://consent.google.com/m';
+  assert.equal(extractAcceptForm(form('https://evil.example/save'), u), null);
+  assert.equal(extractAcceptForm(form('http://consent.google.com/save'), u), null);
+  assert.equal(extractAcceptForm(form('https://consent.google.com/save', 'GET'), u), null);
+  assert.equal(extractAcceptForm(form('https://consent.google.com/save', 'POST', 'Reject all'), u), null);
+  const q = extractAcceptForm(`<form method='post' action='/save'><input type='hidden' name='continue' value='https://www.google.com/x?a=1&amp;b=2'><input type="submit" value="Accept all"></form>`, u);
+  assert.equal(q.action, 'https://consent.google.com/save');
+  assert.equal(q.fields.continue, 'https://www.google.com/x?a=1&b=2');
+});
+
+test('CONSENT_HOSTS equals the terms entry consentPostHosts', () => {
+  assert.deepEqual(CONSENT_HOSTS, consentPostHosts('google-flights'));
+});
+
+test('accepts consent, follows Location on www.google.com and parses results', async () => {
+  const browser = stubBrowser('', { pages: [consentPage, resultsPage], post: { status: 303, location: flightsUrl } });
+  const logs = [];
+  const offers = await make(browser).search(request, { log: (m) => logs.push(m) });
+  assert.equal(offers.length, 3);
+  assert.equal(browser.calls.post.length, 1);
+  assert.equal(browser.calls.post[0].action, 'https://consent.google.com/save');
+  assert.equal(browser.calls.post[0].fields.set_eom, 'false');
+  assert.equal(browser.calls.goto[1][0], flightsUrl);
+  assert.ok(logs.some((l) => /accepted Google cookie consent/.test(l)));
+});
+
+test('continue target falls back to the continue field, then to the original url', async () => {
+  const run = async (location) => {
+    const b = stubBrowser('', { pages: [consentPage, resultsPage], post: { status: 303, location } });
+    await make(b).search(request);
+    return b.calls.goto[1][0];
+  };
+  const cont = extractAcceptForm(consent, 'https://consent.google.com/m').fields.continue;
+  assert.equal(await run(null), cont);
+  assert.equal(await run('https://evil.example/x'), cont);
+  const noCont = stubBrowser('', { pages: [{ ...consentPage, content: consent.replace(/<input type="hidden" name="continue"[^>]*>\s*/g, '') }, resultsPage] });
+  await make(noCont).search(request);
+  assert.equal(noCont.calls.goto[1][0], flightsUrl);
+});
+
+test('failed or ineffective accept reports consent_required', async () => {
+  const still = stubBrowser('', { pages: [consentPage], post: { status: 303, location: null } });
+  const a = make(still, { cooldown: createCooldown({ ms: 60000 }) });
+  await assert.rejects(a.search(request), { code: 'consent_required' });
+  await assert.rejects(a.search(request), { code: 'consent_required' });
+  assert.equal(still.calls.withPage, 1);
+
+  const h500 = stubBrowser('', { pages: [consentPage], post: { status: 500, location: null } });
+  await assert.rejects(make(h500).search(request), { code: 'consent_required' });
+  assert.equal(h500.calls.goto.length, 1);
+
+  const net = stubBrowser('', { pages: [consentPage], post: new Error('ECONNRESET') });
+  await assert.rejects(make(net).search(request), { code: 'consent_required' });
+
+  const viol = stubBrowser('', { pages: [consentPage], post: new ReadOnlyViolationError([{ method: 'POST', url: 'https://consent.google.com/save', reason: 'write limit' }]) });
+  await assert.rejects(make(viol).search(request), { code: 'consent_required' });
+
+  const noForm = stubBrowser('', { pages: [{ ...consentPage, content: '<h1>Before you continue to Google</h1>' }] });
+  await assert.rejects(make(noForm).search(request), { code: 'consent_required' });
+  assert.equal(noForm.calls.post.length, 0);
+});
+
+test('cancelling during the consent submit does not trip the cooldown', async () => {
+  const ac = new AbortController();
+  const b = stubBrowser('', { pages: [consentPage, resultsPage] });
+  const orig = b.withPage.bind(b);
+  let first = true;
+  b.withPage = (fn, o) => orig(async (page, tools) => fn(page, first ? {
+    async postForm() { first = false; ac.abort(); throw new Error('context closed'); },
+  } : tools), o);
+  const a = make(b);
+  await assert.rejects(a.search(request, { signal: ac.signal }), { code: 'aborted' });
+  assert.equal((await a.search(request)).length, 3);
+  assert.equal(b.calls.withPage, 2);
+});
+
+test('GOOGLE_CONSENT=off posts nothing', async () => {
+  const b = stubBrowser('', { pages: [consentPage] });
+  await assert.rejects(make(b, OFF).search(request), { code: 'consent_required' });
+  assert.equal(b.calls.post.length, 0);
+});
+
+test('consent marker on www.google.com without a redirect is also accepted', async () => {
+  const b = stubBrowser('', { pages: [{ content: consent, finalUrl: `${BASE}?q=x` }, resultsPage] });
+  assert.equal((await make(b).search(request)).length, 3);
+  assert.equal(b.calls.post.length, 1);
+});
+
+test('the browser gets formPostHosts only when consent is enabled, and JS stays off', async () => {
+  for (const [env, hosts] of [[{}, consentPostHosts('google-flights')], [{ GOOGLE_CONSENT: 'off' }, []]]) {
+    let got;
+    const inner = stubBrowser(results);
+    const adapter = createGoogleFlightsAdapter({ env, throttle: noWait, createBrowser: (o) => { got = o; return inner; } });
+    await adapter.search(request);
+    assert.deepEqual(got.formPostHosts, hosts);
+    assert.equal(got.javaScriptEnabled, false);
+  }
 });

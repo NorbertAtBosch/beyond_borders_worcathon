@@ -26,6 +26,7 @@ The app listens on http://127.0.0.1:4173 only.
 | `TRAVEL_AGENT_RUNTIME` | `claude` | `claude` or `fake` |
 | `TRAVEL_PROVIDERS` | `google-flights,tripadvisor` | Comma-separated search providers; `fixture` and `wikivoyage` are also selectable |
 | `TRAVEL_FALLBACK` | `fixture` | Sample-data fallback when a real provider returns nothing: `fixture` or `none` |
+| `GOOGLE_CONSENT` | `accept` | Google Flights submits Google's "Accept all" cookie consent once per search (product owner's instruction); any other value reports `consent_required` instead |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
 | `TRAVEL_PHOTOS` | `wikimedia` | `wikimedia`, `fixture` (offline sample: Porto only) or `off` (always SVG art) |
 | `TRAVEL_FACTS_GROUNDING` | `wikipedia` | `wikipedia` (ground destination facts on the English Wikipedia history extract) or `off` |
@@ -58,17 +59,17 @@ Or uncomment the example line in `start.cmd`. There is no default value.
 
 | Provider id | Kinds | What it reads | Known limitations |
 | --- | --- | --- | --- |
-| `google-flights` | flights | Server-rendered HTML of `www.google.com/travel/flights?q=...` | EU visitors are redirected to a consent wall: `consent_required`. Results loaded only by script: `upstream_unavailable`. The trip needs an origin, otherwise the provider is skipped. |
+| `google-flights` | flights | Server-rendered HTML of `www.google.com/travel/flights?q=...` | EU visitors are redirected to a consent wall, which the adapter accepts once per search (product owner's instruction, `GOOGLE_CONSENT`); if that fails or is switched off: `consent_required`. Results loaded only by script: `upstream_unavailable`. The trip needs an origin, otherwise the provider is skipped. |
 | `tripadvisor` | hotels, activities | Hotel and attraction list pages for the destination | DataDome answers bots with a CAPTCHA: `blocked`. The destination's geo id comes from Wikidata property P3134. Sponsored (ad) listings are excluded. |
 | `wikivoyage` | activities | Wikivoyage article listings (CC BY-SA 4.0) | Few listings carry a price; unpriced ones are skipped. |
 
 Common rules:
 
 - Real providers are read-only: GET requests only, any other request is blocked.
-- Offers without a price are skipped. The app never clicks a consent wall or solves a CAPTCHA.
+- Offers without a price are skipped. The app does not click consent walls, except Google's (product owner's instruction, `GOOGLE_CONSENT`), and never solves a CAPTCHA.
 - Attribution is required: each offer carries `details.attribution`, which the chat UI shows. Keep it.
 
-Error codes are reported per provider. The chat shows a "Some providers could not be searched" notice naming each provider and its cause: `consent_required` (cookie consent first), `blocked` (bot check), `upstream_unavailable` (no results right now), `rate_limited`, `adapter_timeout`, `read_only_violation`, `browser_missing` (run `npx playwright install chromium`) and `terms_not_cleared`. Any other failure shows a generic "failed".
+Error codes are reported per provider. The chat shows a "Some providers could not be searched" notice naming each provider and its cause: `consent_required` (cookie consent could not be accepted), `blocked` (bot check), `upstream_unavailable` (no results right now), `rate_limited`, `adapter_timeout`, `read_only_violation`, `browser_missing` (run `npx playwright install chromium`) and `terms_not_cleared`. Any other failure shows a generic "failed".
 
 Fallback: when a real provider serves a kind (flights, hotels, activities) but no real offer of that kind came back, labelled sample offers from the `TRAVEL_FALLBACK` provider fill it in. They carry `details.sampleData` and the chat shows "Sample data: ... made-up offers, not from a real site". With `TRAVEL_FALLBACK=none` nothing is filled in. There is no fallback when `fixture` is itself a provider. A failing fallback never fails the search.
 
@@ -80,8 +81,8 @@ Both sites' terms restrict automated access. They run under a recorded owner exc
 
 | Provider | Verdict | Reviewed on | What the terms say | Accepted by and reason | Mitigations |
 | --- | --- | --- | --- | --- | --- |
-| `google-flights` | restricted | 2026-12-16 | Google's terms forbid using automated means to access content in violation of machine-readable instructions such as robots.txt. `/travel/flights/search`, `/s/` and `/booking` are disallowed; `/travel/flights?q=` is not. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Read-only (GET only, JavaScript disabled, no form or POST); throttled to one page every 3 s per provider; cached 30 min per search with a 10 min cool-down after a block; no login, no cookies kept, no consent click, no CAPTCHA solving, no stealth or bot-detection bypass; honest user agent; robots.txt-disallowed paths never requested; labelled sample-data fallback when blocked |
-| `tripadvisor` | restricted | 2026-12-16 | Tripadvisor's terms forbid robots, spiders, scrapers, AI systems or other automated means to access, copy or collect the Services without written permission, and violating robot exclusion headers. robots.txt disallows `/Search`, `/data` and partner paths; `/Hotels-g...` and `/Attractions-g...` are not disallowed. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Same as Google Flights |
+| `google-flights` | restricted | 2026-12-16 | Google's terms forbid using automated means to access content in violation of machine-readable instructions such as robots.txt. `/travel/flights/search`, `/s/` and `/booking` are disallowed; `/travel/flights?q=` is not. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Read-only (GET only, JavaScript disabled, no form or POST, except one consent POST to consent.google.com / consent.youtube.com per search on the product owner's instruction); throttled to one page every 3 s per provider; cached 30 min per search with a 10 min cool-down after a block; no login, consent cookie kept only for one search, no CAPTCHA solving, no stealth or bot-detection bypass; honest user agent; robots.txt-disallowed paths never requested; labelled sample-data fallback when blocked |
+| `tripadvisor` | restricted | 2026-12-16 | Tripadvisor's terms forbid robots, spiders, scrapers, AI systems or other automated means to access, copy or collect the Services without written permission, and violating robot exclusion headers. robots.txt disallows `/Search`, `/data` and partner paths; `/Hotels-g...` and `/Attractions-g...` are not disallowed. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Same as Google Flights, without the consent POST: GET only, no form or POST, no cookies kept, no consent click |
 
 `wikivoyage` and `wikidata` have verdict `allowed` (open licences) and need no exception.
 
@@ -89,7 +90,7 @@ To add a site:
 
 1. Read its terms and robots.txt. If they permit automated read access, the verdict is `allowed`.
 2. If they restrict it, the verdict is `restricted` and the site may run only with an `ownerException` in its `TERMS_REGISTRY` entry naming who accepted it (`acceptedBy`), when (`acceptedOn`), why (`reason`) and the `mitigations`. Never mark a restricted site `allowed`. `blocked` is never usable. The gate throws `terms_not_cleared` otherwise.
-3. The site must not need a login or a consent click. Use GET only, and skip offers without a price.
+3. The site must not need a login or a consent click (unless the product owner explicitly allows a consent submit for that provider; currently Google Flights only). Use GET only (the one exception is that owner-approved consent POST), and skip offers without a price.
 4. Add the `TERMS_REGISTRY` entry (verdict, license, attribution, reviewedOn), then build the adapter in `server/search/real/` with the shared kit.
 5. Add a recorded fixture and tests with the adapter contract, and register the factory in `server/search/real/index.mjs`.
 

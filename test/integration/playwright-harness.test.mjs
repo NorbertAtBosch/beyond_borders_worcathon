@@ -95,3 +95,96 @@ test('javaScriptEnabled:false runs no page script and records no violation', asy
     await b.close();
   }
 });
+
+const postCount = () => site.log.filter((l) => l.startsWith('POST')).length;
+const opts = (extra = {}) => ({ allowHosts: ['127.0.0.1'], formPostHosts: ['127.0.0.1'], ...extra });
+
+test('postForm to a listed host posts once; the cookie is sent on the next goto', async (t) => {
+  if (skip) return t.skip(skip);
+  const b = createReadOnlyBrowser(opts({ userAgent: 'TestUA/1' }));
+  try {
+    const before = postCount();
+    const out = await b.withPage(async (page, { postForm }) => {
+      const res = await postForm(`${base()}/save`, { a: '1' });
+      await page.goto(`${base()}/echo-cookie`);
+      return { res, cookie: await page.textContent('#c') };
+    });
+    assert.equal(out.res.status, 303);
+    assert.equal(out.res.location, '/page');
+    assert.match(out.cookie, /SOCS=x/);
+    assert.equal(postCount() - before, 1);
+  } finally {
+    await b.close();
+  }
+});
+
+test('postForm to an unlisted host or an http non-loopback host is refused and recorded', async (t) => {
+  if (skip) return t.skip(skip);
+  const before = postCount();
+  await assert.rejects(
+    browser.withPage(async (page, { postForm }) => { await postForm(`${base()}/save`, {}); }),
+    (e) => e instanceof ReadOnlyViolationError && e.violations[0].reason === 'write method' && e.violations[0].method === 'POST',
+  );
+  const b = createReadOnlyBrowser(opts({ formPostHosts: ['consent.example'] }));
+  try {
+    await assert.rejects(
+      b.withPage(async (page, { postForm }) => { await postForm('http://consent.example/save', {}); }),
+      (e) => e instanceof ReadOnlyViolationError && e.violations[0].reason === 'write method',
+    );
+  } finally {
+    await b.close();
+  }
+  assert.equal(postCount(), before);
+});
+
+test('a second postForm in one withPage is refused with write limit', async (t) => {
+  if (skip) return t.skip(skip);
+  const b = createReadOnlyBrowser(opts());
+  try {
+    const before = postCount();
+    await assert.rejects(
+      b.withPage(async (page, { postForm }) => {
+        await postForm(`${base()}/save`, {});
+        await postForm(`${base()}/save`, {});
+      }),
+      (e) => e instanceof ReadOnlyViolationError && e.violations.at(-1).reason === 'write limit',
+    );
+    assert.equal(postCount() - before, 1);
+  } finally {
+    await b.close();
+  }
+});
+
+test('a page-initiated form POST is still blocked even when formPostHosts lists the host', async (t) => {
+  if (skip) return t.skip(skip);
+  const b = createReadOnlyBrowser(opts({ javaScriptEnabled: false }));
+  try {
+    const before = postCount();
+    await assert.rejects(
+      b.withPage(async (page) => {
+        await page.goto(`${base()}/consent-form`);
+        await page.click('#go').catch(() => {});
+        await settle(page);
+      }),
+      (e) => e instanceof ReadOnlyViolationError && e.violations.some((v) => v.reason === 'write method'),
+    );
+    assert.equal(postCount(), before);
+  } finally {
+    await b.close();
+  }
+});
+
+test('cookies do not survive into the next withPage', async (t) => {
+  if (skip) return t.skip(skip);
+  const b = createReadOnlyBrowser(opts());
+  try {
+    await b.withPage(async (page, { postForm }) => { await postForm(`${base()}/save`, {}); });
+    const cookie = await b.withPage(async (page) => {
+      await page.goto(`${base()}/echo-cookie`);
+      return page.textContent('#c');
+    });
+    assert.ok(!cookie.includes('SOCS'), cookie);
+  } finally {
+    await b.close();
+  }
+});

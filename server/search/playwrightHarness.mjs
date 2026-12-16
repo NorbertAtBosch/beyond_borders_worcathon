@@ -51,9 +51,11 @@ export function launchOptions({ headless, proxy }) {
 /**
  * @param {{headless?: boolean, allowHosts: string[], userAgent?: string, javaScriptEnabled?: boolean, locale?: string, proxy?: ReturnType<typeof resolveProxyConfig>}} opts
  */
-export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, javaScriptEnabled = true, locale, proxy = resolveProxyConfig(process.env) } = {}) {
+export function createReadOnlyBrowser({ headless = true, allowHosts, formPostHosts = [], userAgent, javaScriptEnabled = true, locale, proxy = resolveProxyConfig(process.env) } = {}) {
   const hosts = (allowHosts || []).map((h) => h.toLowerCase());
   const hostAllowed = (host) => isHostAllowed(host, hosts);
+  const postHosts = (formPostHosts || []).map((h) => String(h).toLowerCase());
+  const isLoopback = (h) => h === '127.0.0.1' || h === 'localhost';
   let browser = null;
   let launching = null;
 
@@ -90,6 +92,32 @@ export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, 
       const b = await launch();
       const context = await b.newContext({ acceptDownloads: false, serviceWorkers: 'block', ...(userAgent ? { userAgent } : {}), javaScriptEnabled, ...(locale ? { locale } : {}) });
       const violations = [];
+      let posted = false;
+      const postForm = async (url, fields, { timeoutMs = 15000 } = {}) => {
+        if (signal?.aborted) throw new HarnessError('aborted', 'Search was cancelled.');
+        const refuse = (reason) => {
+          const v = { method: 'POST', url: String(url), reason };
+          violations.push(v);
+          throw new ReadOnlyViolationError([v]);
+        };
+        let u;
+        try { u = new URL(String(url)); } catch { return refuse('write method'); }
+        const host = u.hostname.toLowerCase();
+        const protocolOk = u.protocol === 'https:' || (u.protocol === 'http:' && isLoopback(host));
+        if (!protocolOk || !postHosts.includes(host)) return refuse('write method');
+        if (posted) return refuse('write limit');
+        posted = true;
+        try {
+          const res = await context.request.post(u.href, {
+            form: fields, maxRedirects: 0, failOnStatusCode: false, timeout: timeoutMs,
+            headers: userAgent ? { 'user-agent': userAgent } : undefined,
+          });
+          return { status: res.status(), location: res.headers().location ?? null };
+        } catch (e) {
+          if (e instanceof Error) e.message = redactProxyUrl(e.message);
+          throw e;
+        }
+      };
       const onAbort = () => context.close().catch(() => {});
       signal?.addEventListener('abort', onAbort, { once: true });
       try {
@@ -118,7 +146,7 @@ export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, 
         const page = await context.newPage();
         let result;
         try {
-          result = await fn(page);
+          result = await fn(page, { postForm });
         } catch (e) {
           if (violations.length) throw new ReadOnlyViolationError(violations);
           throw e;

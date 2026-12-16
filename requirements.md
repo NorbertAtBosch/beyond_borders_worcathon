@@ -85,7 +85,7 @@ Out of scope (prototype; roadmap unless stated):
 
 ## 7. Risks
 - R-1 Selectors on real provider sites change and break the Playwright search. Mitigation: isolate each site behind the adapter interface, keep fixtures and tests.
-- R-2 Automated access may violate a provider's terms of use or trigger bot detection. Mitigation: read-only, low request rate, caching, a fixture fallback. Realised: both chosen sites restrict automation; Google shows EU visitors a consent wall and Tripadvisor answers bots with a CAPTCHA. The adapters report this per provider and never bypass it.
+- R-2 Automated access may violate a provider's terms of use or trigger bot detection. Mitigation: read-only, low request rate, caching, a fixture fallback. Realised: both chosen sites restrict automation; Google shows EU visitors a consent wall and Tripadvisor answers bots with a CAPTCHA. On the product owner's instruction Google's consent wall is accepted automatically (one "Accept all" submit per search, switchable with `GOOGLE_CONSENT`); a failed accept still reports `consent_required`. Other providers report their walls and never bypass them; the CAPTCHA is never bypassed.
 - R-3 Search latency may exceed the 60 s target. Mitigation: progress UI, parallel searches, caching.
 - R-4 Nominatim geocoding is less precise than commercial services for fuzzy phrases. Mitigation: see TC-4.
 

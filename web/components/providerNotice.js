@@ -1,7 +1,7 @@
 import { KIND_LABEL } from './offerView.js';
 
 export const PROVIDER_ERROR_TEXT = Object.freeze({
-  consent_required: 'asks for cookie consent first. This app does not click consent walls.',
+  consent_required: 'asks for cookie consent first, and this app could not get past it.',
   blocked: 'blocked automated access (bot check). This app does not try to get around it.',
   upstream_unavailable: 'did not return results right now.',
   rate_limited: 'asked us to slow down. Try again in a few minutes.',
