@@ -259,3 +259,86 @@ test('T-E13 a11y: focus ring, roles, reduced motion', async ({ page }) => {
   await page.keyboard.press('Shift+Tab');
   expect(await page.getByTestId('chat-input').evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none');
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`T-E14 rich surfaces: hero gradient, glass app bar, gradient send button (${theme})`, async ({ page }) => {
+    await page.goto('/');
+    if (theme === 'dark') {
+      await page.getByTestId('theme-toggle').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    }
+    const style = (sel, prop) => page.locator(sel).first().evaluate((e, p) => getComputedStyle(e)[p], prop);
+    expect(await style('.search-page[data-phase=hero]', 'backgroundImage')).toContain('gradient');
+    const bar = await page.locator('.appbar').evaluate((e) => ({ f: getComputedStyle(e).backdropFilter, b: getComputedStyle(e).backgroundImage }));
+    expect(bar.f.includes('blur') || bar.b.includes('gradient')).toBe(true);
+    expect(await page.getByTestId('chat-send').evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('linear-gradient');
+  });
+}
+
+for (const reduced of [false, true]) {
+  test(`T-E15 loading skeleton ${reduced ? 'is static under reduced motion' : 'shimmers'}`, async ({ page }) => {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/search', async (r) => { await new Promise((res) => setTimeout(res, 800)); await r.continue(); });
+    await page.goto('/');
+    await page.getByTestId('chat-input').fill('A trip to Lisbon please');
+    await page.getByTestId('chat-send').click();
+    const form = page.getByTestId('question-form');
+    await expect(form).toBeVisible();
+    await form.locator('input[type=date]').fill('2027-03-10');
+    await form.locator('input[type=number]').fill('2');
+    await page.getByTestId('send-answers').click();
+    await expect(page.getByTestId('thinking')).toHaveText('Searching for offers…');
+    expect(await page.locator('.skeleton').first().evaluate((e) => getComputedStyle(e).animationName)).toBe(reduced ? 'none' : 'shimmer');
+  });
+}
+
+test('T-E16 tablet 768 has no horizontal overflow; notification panel inside viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const noOverflow = async () => {
+    const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    expect(sw).toBeLessThanOrEqual(iw);
+  };
+  await page.goto('/');
+  await expect(page.locator('.search-page')).toHaveAttribute('data-phase', 'hero');
+  await noOverflow();
+  await page.getByTestId('notif-bell').click();
+  const panel = page.getByTestId('notif-panel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(768);
+  expect(box.y + box.height).toBeLessThanOrEqual(1024);
+  await toResults(page);
+  await noOverflow();
+  await seed(page, [trip('a', 'Lisbon', '2027-05-01', booked), trip('b', 'Porto', '2027-06-01')]);
+  await expect(page.getByTestId('trip-card')).toHaveCount(2);
+  await noOverflow();
+});
+
+test('T-E17 focus is visible on bell and mic button', async ({ page }) => {
+  const { installSpeechStub } = await import('./speechStub.mjs');
+  await installSpeechStub(page, { noticeAccepted: true });
+  await page.goto('/');
+  for (const id of ['notif-bell', 'mic-button']) {
+    const target = page.getByTestId(id);
+    await expect(target).toBeVisible();
+    await target.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(target).toBeFocused();
+    expect(await target.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none');
+  }
+});
+
+test('T-E18 compact summary shows destination art banner, hidden on mobile', async ({ page }) => {
+  await toResults(page);
+  const art = page.locator('[data-testid=summary] .summary-art');
+  await expect(art).toBeVisible();
+  const box = await art.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(80);
+  expect(box.height).toBeLessThanOrEqual(120);
+  await expect(art.getByTestId('dest-photo')).toHaveAttribute('data-state', 'fallback');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(art).toBeHidden();
+});

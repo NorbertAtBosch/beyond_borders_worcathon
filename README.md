@@ -104,6 +104,13 @@ The chat composers have an optional microphone button for speaking instead of ty
 - Preferences (notice accepted, auto-send) live in localStorage under `bb.voice.v1`.
 - The tests use a stubbed recognizer.
 
+## Look and feel
+
+- The UI uses system fonts only (no web fonts, no external CSS) and two themes, light and dark, with the toggle in the app bar.
+- Glass surfaces fall back to opaque ones in browsers without `backdrop-filter`.
+- All motion stops under the OS "reduce motion" setting.
+- Text contrast is checked by `test/unit/web-styles.test.mjs`. To change colours, edit the tokens at the top of `web/styles.css` and run `npm test`.
+
 ## Manual check with the real Claude CLI
 
 The automated tests use a fake agent. To check the real thing, make sure `claude` is installed and signed in, then:
