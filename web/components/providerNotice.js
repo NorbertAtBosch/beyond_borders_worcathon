@@ -14,11 +14,17 @@ export const PROVIDER_ERROR_TEXT = Object.freeze({
   default: 'failed.',
 });
 
+/** Fixed client text for the whitelisted error hints a provider may attach (unknown hints are ignored). */
+export const PROVIDER_HINT_TEXT = Object.freeze({
+  sandbox_key: 'The key looks like a sandbox key, which may not include every product (for example flights or activities).',
+});
+
 export function providerNotices(results) {
   const failures = (results?.errors || []).map((e) => {
     const label = e.label || e.providerId;
     const fragment = Object.hasOwn(PROVIDER_ERROR_TEXT, e.code) && e.code !== 'default' ? PROVIDER_ERROR_TEXT[e.code] : PROVIDER_ERROR_TEXT.default;
-    return { label, code: e.code, text: `${label}: ${fragment}` };
+    const hint = Object.hasOwn(PROVIDER_HINT_TEXT, e.hint) ? ` ${PROVIDER_HINT_TEXT[e.hint]}` : '';
+    return { label, code: e.code, text: `${label}: ${fragment}${hint}` };
   });
   const fb = results?.fallback;
   let sample = null;

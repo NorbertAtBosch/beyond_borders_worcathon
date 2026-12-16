@@ -161,6 +161,10 @@ test('providerNotices words the Nuitee key errors', async () => {
   assert.match(text('missing_api_key'), /^Nuitee Connect: has no API key set/);
   assert.match(text('unauthorized'), /^Nuitee Connect: rejected the API key/);
   assert.match(text('rate_limited'), /^Nuitee Connect: asked us to slow down/);
+  const hinted = (hint) => providerNotices({ errors: [{ providerId: 'nuitee', label: 'Nuitee Connect', code: 'unauthorized', hint }] }).failures[0].text;
+  assert.match(hinted('sandbox_key'), /^Nuitee Connect: rejected the API key.* The key looks like a sandbox key.*\.$/);
+  assert.equal(hinted('made_up'), text('unauthorized'));
+  assert.equal(hinted('toString'), text('unauthorized'));
 });
 
 test('shouldAutoSearch truth table', () => {

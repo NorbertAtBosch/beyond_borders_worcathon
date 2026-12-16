@@ -45,7 +45,12 @@ test('initialize runs once for two calls', () => withFake({ tools: echo }, async
 test('HTTP status mapping, redirects are not followed', async () => {
   for (const [httpStatus, code] of [[401, 'unauthorized'], [403, 'unauthorized'], [429, 'rate_limited'], [500, 'upstream_unavailable']]) {
     await withFake({ tools: { post_hotels_rates: () => ({ httpStatus }) } }, async (fake) => {
-      await rejects(client(fake).callTool('post_hotels_rates', {}), code);
+      await assert.rejects(client(fake).callTool('post_hotels_rates', {}), (e) => {
+        assert.equal(e.code, code);
+        assert.equal(e.tool, 'post_hotels_rates');
+        assert.equal(e.status, httpStatus);
+        return true;
+      });
     });
   }
   await withFake({ tools: { post_hotels_rates: () => ({ httpStatus: 302, location: 'http://127.0.0.1:1/x' }) } }, async (fake) => {
@@ -65,6 +70,7 @@ test('isError text and RPC error mapping', async () => {
     await withFake({ tools: { post_hotels_rates: () => out } }, async (fake) => {
       await assert.rejects(client(fake).callTool('post_hotels_rates', {}), (e) => {
         assert.equal(e.code, code);
+        assert.equal(e.tool, 'post_hotels_rates');
         assert.ok(!e.message.includes('secret') && !e.message.includes('{}'));
         return true;
       });
@@ -85,7 +91,9 @@ test('allow-list: non-allowed tools are refused before any I/O', () => withFake(
   const names = new Set(['post_rates_book', 'post_rates_prebook', 'put_bookings_bookingid', 'post_flights_bookings',
     'prebook_experience_tour', 'create_experience_booking', 'cancel_experience_booking', 'charge_flight_extra_charges',
     'get_esimply_destinations', ...RECORDED_TOOLS.map((t) => t.name).filter((n) => !ALLOWED_TOOLS.includes(n))]);
-  for (const name of names) await rejects(c.callTool(name, {}), 'tool_not_allowed');
+  for (const name of names) {
+    await assert.rejects(c.callTool(name, {}), (e) => e instanceof NuiteeError && e.code === 'tool_not_allowed' && e.tool === name);
+  }
   assert.equal(fake.calls.length, 0);
   assert.ok(Object.isFrozen(ALLOWED_TOOLS));
   for (const n of ALLOWED_TOOLS) assert.ok(!FORBIDDEN_TOOL_PATTERN.test(n), n);

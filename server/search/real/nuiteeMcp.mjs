@@ -24,11 +24,12 @@ for (const name of ALLOWED_TOOLS) {
 }
 
 export class NuiteeError extends Error {
-  constructor(code, message, status = null) {
+  constructor(code, message, status = null, tool = null) {
     super(message);
     this.name = 'NuiteeError';
     this.code = code;
     this.status = status;
+    this.tool = tool;
   }
 }
 
@@ -188,10 +189,15 @@ export function createNuiteeClient({
   return {
     async callTool(name, args, { signal } = {}) {
       if (!ALLOWED_TOOLS.includes(name) || FORBIDDEN_TOOL_PATTERN.test(name)) {
-        throw new NuiteeError('tool_not_allowed', 'tool not allowed');
+        throw new NuiteeError('tool_not_allowed', 'tool not allowed', null, name);
       }
-      await ensureSession(signal);
-      return unwrap(await rpc('tools/call', { name, arguments: args ?? {} }, { signal }));
+      try {
+        await ensureSession(signal);
+        return unwrap(await rpc('tools/call', { name, arguments: args ?? {} }, { signal }));
+      } catch (e) {
+        if (e instanceof NuiteeError && !e.tool) e.tool = name;
+        throw e;
+      }
     },
   };
 }

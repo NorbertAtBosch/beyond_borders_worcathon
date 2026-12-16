@@ -60,3 +60,12 @@ test('nuitee without a key: error surfaces and the sample fallback fills every k
   assert.deepEqual([...r.fallback.kinds].sort(), ['activity', 'flight', 'hotel']);
   assert.equal(r.fallback.reasons[0].code, 'missing_api_key');
 });
+
+test('searchAll forwards a whitelisted error hint and drops malformed ones', async () => {
+  const failing = (id, hint) => ({ id, label: id, kinds: ['hotel'], search: async () => { throw Object.assign(new Error('x'), { code: 'unauthorized', hint }); } });
+  const reg = createRegistry([failing('a', 'sandbox_key'), failing('b', 'Bad Hint!'), failing('c', 42), failing('d', undefined)]);
+  const r = await searchAll(reg, {});
+  const by = Object.fromEntries(r.errors.map((e) => [e.providerId, e]));
+  assert.equal(by.a.hint, 'sandbox_key');
+  for (const id of ['b', 'c', 'd']) assert.ok(!('hint' in by[id]), id);
+});
