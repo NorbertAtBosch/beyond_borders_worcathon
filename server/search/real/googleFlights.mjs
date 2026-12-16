@@ -1,9 +1,11 @@
 /**
  * Google Flights adapter: reads server-rendered flight results from the /travel/flights page.
- * Read-only, GET only, no script execution. From the EU the page is a consent wall, which is reported honestly.
+ * Read-only, GET only, no script execution. From the EU the page is a consent wall: on the product owner's
+ * instruction the "Accept all" form is submitted once per search (GOOGLE_CONSENT, default accept); when that
+ * fails or is switched off, the wall is reported as consent_required.
  */
-import { createReadOnlyBrowser, ReadOnlyViolationError } from '../playwrightHarness.mjs';
-import { assertTermsAllowed, allowedHosts, PROVIDER_USER_AGENT } from './termsGate.mjs';
+import { createReadOnlyBrowser, ReadOnlyViolationError, HarnessError, isHostAllowed } from '../playwrightHarness.mjs';
+import { assertTermsAllowed, allowedHosts, consentPostHosts, PROVIDER_USER_AGENT } from './termsGate.mjs';
 import {
   buildOffer, createThrottle, createCache, createCooldown, classifyLanding, providerError, throwIfAborted,
 } from './kit.mjs';
@@ -122,19 +124,69 @@ export function parseFlights(html, request = {}) {
   return parseBlobs(html, request);
 }
 
+/** True unless GOOGLE_CONSENT is set to something other than empty/"accept". */
+export function consentAcceptEnabled(env = process.env) {
+  const v = String(env?.GOOGLE_CONSENT ?? '').trim().toLowerCase();
+  return v === '' || v === 'accept';
+}
+
+const attr = (tag, name) => {
+  const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+  return m ? decode(m[1] ?? m[2]) : undefined;
+};
+
+/**
+ * Find the POST form whose submit control says "Accept all" and return its action and fields.
+ * Unquoted attribute values are not supported.
+ * @returns {{action: string, fields: Record<string,string>} | null}
+ */
+export function extractAcceptForm(html, pageUrl) {
+  if (typeof html !== 'string') return null;
+  for (const m of html.matchAll(/<form\b([^>]*)>([^]*?)<\/form>/gi)) {
+    if (String(attr(m[1], 'method') ?? '').toLowerCase() !== 'post') continue;
+    const body = m[2];
+    let button = null;
+    for (const b of body.matchAll(/<button\b([^>]*)>([^]*?)<\/button>|<input\b([^>]*)>/gi)) {
+      const tag = b[1] ?? b[3];
+      if (b[3] !== undefined && String(attr(tag, 'type') ?? '').toLowerCase() !== 'submit') continue;
+      const label = [b[2] ? decode(b[2].replace(/<[^>]*>/g, ' ')) : '', attr(tag, 'value') ?? '', attr(tag, 'aria-label') ?? ''].join(' ');
+      if (/\baccept all\b/i.test(label)) { button = tag; break; }
+    }
+    if (button === null) continue;
+    let action;
+    try {
+      action = new URL(decode(attr(m[1], 'action') ?? ''), pageUrl);
+    } catch { return null; }
+    if (action.protocol !== 'https:' || !CONSENT_HOSTS.includes(action.hostname.toLowerCase())) return null;
+    const fields = {};
+    for (const i of body.matchAll(/<input\b([^>]*)>/gi)) {
+      if (String(attr(i[1], 'type') ?? '').toLowerCase() !== 'hidden') continue;
+      const name = attr(i[1], 'name');
+      if (name) fields[name] = attr(i[1], 'value') ?? '';
+    }
+    const bn = attr(button, 'name');
+    if (bn) fields[bn] = attr(button, 'value') ?? '';
+    return { action: action.href, fields };
+  }
+  return null;
+}
+
 const hasResultMarkup = (html) => /aria-label\s*=\s*"From\s[^"]*\btotal\b/i.test(html) || /AF_initDataCallback/.test(html);
 
 export function createGoogleFlightsAdapter({
   baseUrl = 'https://www.google.com/travel/flights', browser, throttle, cache, cooldown, allowHosts,
+  env = process.env, createBrowser = createReadOnlyBrowser,
 } = {}) {
   assertTermsAllowed(PROVIDER_ID);
+  const acceptConsent = consentAcceptEnabled(env);
   const wait = throttle ?? createThrottle({ minIntervalMs: 3000 });
   const store = cache ?? createCache({ ttlMs: 30 * 60 * 1000 });
   const cool = cooldown ?? createCooldown({ ms: 10 * 60 * 1000 });
   const hosts = () => allowHosts ?? allowedHosts(PROVIDER_ID);
   let lazyBrowser = browser;
-  const getBrowser = () => (lazyBrowser ??= createReadOnlyBrowser({
+  const getBrowser = () => (lazyBrowser ??= createBrowser({
     allowHosts: hosts(),
+    formPostHosts: acceptConsent ? consentPostHosts(PROVIDER_ID) : [],
     userAgent: PROVIDER_USER_AGENT,
     javaScriptEnabled: false,
     locale: 'en-US',
@@ -161,10 +213,41 @@ export function createGoogleFlightsAdapter({
       await wait();
       throwIfAborted(signal);
       let landing;
+      const classify = (l) => classifyLanding({
+        providerId: PROVIDER_ID, ...l, allowHosts: hosts(),
+        consentHosts: CONSENT_HOSTS, consentMarkers: CONSENT_MARKERS, blockMarkers: BLOCK_MARKERS,
+      });
       try {
-        landing = await getBrowser().withPage(async (page) => {
-          const res = await page.goto(url, { waitUntil: 'domcontentloaded' });
-          return { status: res?.status?.() ?? 200, finalUrl: page.url(), html: await page.content() };
+        landing = await getBrowser().withPage(async (page, tools) => {
+          const read = async (target) => {
+            const res = await page.goto(target, { waitUntil: 'domcontentloaded' });
+            return { status: res?.status?.() ?? 200, finalUrl: page.url(), html: await page.content() };
+          };
+          const first = await read(url);
+          if (!acceptConsent || !tools?.postForm || classify(first)?.code !== 'consent_required') return first;
+          const form = extractAcceptForm(first.html, first.finalUrl);
+          if (!form) { log('google-flights: consent not accepted: no accept form'); return first; }
+          let posted;
+          try {
+            posted = await tools.postForm(form.action, form.fields);
+          } catch (e) {
+            throwIfAborted(signal);
+            if (e instanceof ReadOnlyViolationError || (e instanceof HarnessError && e.code === 'aborted')) throw e;
+            log('google-flights: consent not accepted: post refused');
+            return first;
+          }
+          if (!(posted.status >= 200 && posted.status < 400)) {
+            log(`google-flights: consent not accepted: post HTTP ${posted.status}`);
+            return first;
+          }
+          const allowed = (u, base = first.finalUrl) => {
+            try {
+              const x = new URL(u, base);
+              return x.protocol === 'https:' && isHostAllowed(x.hostname, hosts()) ? x.href : null;
+            } catch { return null; }
+          };
+          const target = allowed(posted.location, form.action) ?? allowed(form.fields.continue) ?? url;
+          return { ...(await read(target)), consentSubmitted: true };
         }, { signal });
       } catch (e) {
         if (e instanceof ReadOnlyViolationError && e.violations.length
@@ -176,10 +259,13 @@ export function createGoogleFlightsAdapter({
         throw e;
       }
 
-      const bad = classifyLanding({
-        providerId: PROVIDER_ID, ...landing, allowHosts: hosts(),
-        consentHosts: CONSENT_HOSTS, consentMarkers: CONSENT_MARKERS, blockMarkers: BLOCK_MARKERS,
-      });
+      throwIfAborted(signal);
+      const bad = classify(landing);
+      if (landing.consentSubmitted) {
+        log(bad?.code === 'consent_required'
+          ? 'google-flights: consent not accepted: still on consent'
+          : 'google-flights: accepted Google cookie consent (GOOGLE_CONSENT=accept)');
+      }
       if (bad?.code) { cool.trip(bad); throw bad; }
       if (bad?.empty) return [];
 

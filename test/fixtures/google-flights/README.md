@@ -1,11 +1,11 @@
 # google-flights fixtures (2026-12-16)
 
-User agent used: `BeyondBordersTravelAgent/0.1 (personal prototype; read-only)`. GET only; the consent flow was not followed or solved.
+User agent used: `BeyondBordersTravelAgent/0.1 (personal prototype; read-only)`. GET only, except that the adapter submits the consent "Accept all" form once per search on the product owner's instruction (`GOOGLE_CONSENT`); no fixture was recorded by following the consent flow.
 
 | File | Source URL | Status |
 |---|---|---|
 | `consent-redirect.txt` | `https://www.google.com/travel/flights?q=Flights%20from%20FRA%20to%20LIS&hl=en&curr=EUR` | Recorded 2026-12-16: status line + `Location` header (302 to `consent.google.com/c/o?...`). |
-| `consent-page.html` | `consent.google.com` | SYNTHETIC — replace with a recording. Contains `Before you continue to Google` and forms with action `https://consent.google.com/save`. |
+| `consent-page.html` | `consent.google.com` | SYNTHETIC — replace with a recording. Contains `Before you continue to Google` and forms with action `https://consent.google.com/save`. Its "Accept all" form drives the accept-path tests; the live markup, button text, hidden fields and cookie name are unverified. |
 | `results-fra-lis.html` | `https://www.google.com/travel/flights?q=Flights%20from%20FRA%20to%20LIS&hl=en&curr=EUR` (unreachable: EU consent wall) | SYNTHETIC — replace with a recording. No real pages were saved by the person. |
 
 ## Container markers in `results-fra-lis.html`

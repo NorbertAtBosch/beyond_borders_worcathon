@@ -146,6 +146,7 @@ test('providerNotices names each failing provider and labels sample data', async
     fallback: { providerId: 'fixture', label: 'Sample', kinds: ['flight', 'hotel'], reasons: [] },
   });
   assert.match(n.failures[0].text, /^Google Flights: asks for cookie consent/);
+  assert.ok(!n.failures[0].text.includes('does not click consent walls'));
   assert.equal(n.failures[1].text, 'tripadvisor: failed.');
   assert.match(n.sample.text, /flights and hotels/);
   assert.deepEqual(providerNotices({ offers: [], errors: [], fallback: null }), { failures: [], sample: null });

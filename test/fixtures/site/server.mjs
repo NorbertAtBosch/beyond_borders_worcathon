@@ -11,6 +11,12 @@ export function startTestSite() {
       case '/plain': return send('<h1 id="t">hello</h1>');
       case '/fetch-post': return send('<script>fetch("/submit",{method:"POST",body:"x"})</script><p>x</p>');
       case '/form-post': return send('<form method="post" action="/submit"><input name="a" value="1"></form><script>document.forms[0].submit()</script>');
+      case '/save':
+        res.writeHead(303, { 'set-cookie': 'SOCS=x; Path=/', location: '/page' });
+        return res.end();
+      case '/page': return send('<h1 id="t">page</h1>');
+      case '/echo-cookie': return send(`<p id="c">${req.headers.cookie ?? ''}</p>`);
+      case '/consent-form': return send('<form method="post" action="/save"><button id="go" type="submit">Accept all</button></form>');
       case '/foreign-script': return send('<script src="http://blocked.invalid:9/x.js"></script><p id="t">page</p>');
       default: res.writeHead(404); return res.end();
     }

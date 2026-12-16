@@ -21,6 +21,19 @@ const OWNER_EXCEPTION = Object.freeze({
   ]),
 });
 
+const GOOGLE_OWNER_EXCEPTION = Object.freeze({
+  ...OWNER_EXCEPTION,
+  mitigations: Object.freeze([
+    "read-only: GET only, JavaScript disabled, no form or POST — except one consent POST to consent.google.com / consent.youtube.com per search (product owner's instruction)",
+    'throttled: at most one page every 3 s per provider',
+    'cached: 30 min per search, 10 min cool-down after a block',
+    'no login, consent cookie kept only for one search and then discarded, no CAPTCHA solving, no stealth or bot-detection bypass',
+    'honest user agent',
+    'robots.txt-disallowed paths are never requested',
+    'labelled sample-data fallback when blocked',
+  ]),
+});
+
 export const TERMS_REGISTRY = Object.freeze([
   Object.freeze({
     providerId: 'wikivoyage',
@@ -56,8 +69,9 @@ export const TERMS_REGISTRY = Object.freeze([
     attribution: 'Prices as shown on Google Flights',
     termsSummary: 'Forbids "using automated means to access content from any of our services in violation of the machine-readable instructions on our web pages (for example, robots.txt files that disallow crawling…)".',
     robots: 'Disallow /travel/flights/search, /travel/flights/s/, /travel/flights/booking; /travel/flights?q= not disallowed',
-    notes: 'EU visitors are redirected to consent.google.com; results are loaded by script (POST), only server-rendered HTML is read',
-    ownerException: OWNER_EXCEPTION,
+    consentPostHosts: Object.freeze(['consent.google.com', 'consent.youtube.com']),
+    notes: 'EU visitors are redirected to consent.google.com; on the product owner\'s instruction (2026-12-16) the adapter submits "Accept all" once per search inside a throwaway browser context (GOOGLE_CONSENT=accept, default on); results are loaded by script (POST), only server-rendered HTML is read',
+    ownerException: GOOGLE_OWNER_EXCEPTION,
   }),
   Object.freeze({
     providerId: 'tripadvisor',
@@ -78,8 +92,8 @@ export const TERMS_RECIPE = Object.freeze([
   'Read the site terms of service and robots.txt; automated read access must be permitted.',
   "If the terms restrict automated access, the verdict is 'restricted' and the provider may run only with an ownerException that names who accepted it, when, why, and the mitigations; never mark it 'allowed'.",
   'The site must not require login.',
-  'The site must not need a cookie-consent click to show results.',
-  'Use GET requests only.',
+  'The site must not need a cookie-consent click to show results, unless the product owner explicitly allows a consent submit for that provider (recorded in its ownerException and consentPostHosts; currently Google Flights only).',
+  'Use GET requests only (the one exception is an owner-approved consent POST).',
   'Every offer must carry a price; offers without a price are skipped.',
   'Add an entry to TERMS_REGISTRY with verdict, license, attribution and reviewedOn.',
   'Add the adapter under server/search/real/.',
@@ -126,6 +140,10 @@ export function termsExceptions(registry = TERMS_REGISTRY) {
       reason: e.ownerException.reason,
       mitigations: [...e.ownerException.mitigations],
     }));
+}
+
+export function consentPostHosts(providerId) {
+  return [...(assertTermsAllowed(providerId).consentPostHosts ?? [])];
 }
 
 export function allowedHosts(providerId) {

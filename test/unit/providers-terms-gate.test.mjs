@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TERMS_REGISTRY, assertTermsAllowed, allowedHosts, PROVIDER_USER_AGENT, TERMS_RECIPE, VERDICTS, termsExceptions,
+  TERMS_REGISTRY, assertTermsAllowed, allowedHosts, consentPostHosts, PROVIDER_USER_AGENT, TERMS_RECIPE, VERDICTS, termsExceptions,
 } from '../../server/search/real/termsGate.mjs';
 
 const good = {
@@ -87,7 +87,8 @@ test('google-flights and tripadvisor pass only through their owner exception', (
     assert.ok(Object.isFrozen(e.ownerException));
     assert.equal(e.ownerException.reason, 'product owner chose these sites for a local personal prototype');
     const m = e.ownerException.mitigations.join('|');
-    assert.ok(m.includes('no consent click') && m.includes('GET only'));
+    if (id === 'tripadvisor') assert.ok(m.includes('no consent click') && m.includes('GET only'));
+    else assert.ok(m.includes('consent.google.com') && !m.includes('no consent click'));
     assert.match(e.reviewedOn, /^\d{4}-\d{2}-\d{2}$/);
     const stripped = { ...e }; delete stripped.ownerException;
     assert.throws(() => assertTermsAllowed(id, [stripped]), { code: 'terms_not_cleared' });
@@ -105,4 +106,12 @@ test('termsExceptions lists exactly the restricted providers', () => {
 test('recipe mentions restricted and ownerException', () => {
   const r = TERMS_RECIPE.join('\n');
   assert.ok(r.includes('restricted') && r.includes('ownerException'));
+});
+
+test('consent POST hosts are allowed for google-flights only', () => {
+  assert.deepEqual(consentPostHosts('google-flights'), ['consent.google.com', 'consent.youtube.com']);
+  assert.deepEqual(consentPostHosts('tripadvisor'), []);
+  assert.deepEqual(consentPostHosts('wikivoyage'), []);
+  assert.match(TERMS_RECIPE.join('|'), /product owner explicitly allows a consent submit/);
+  assert.match(assertTermsAllowed('google-flights').notes, /product owner/);
 });
