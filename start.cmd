@@ -12,4 +12,6 @@ where claude >nul 2>nul
 if errorlevel 1 (
   echo Warning: the claude CLI was not found on PATH. The agent will not work until it is installed.
 )
+rem To route the app's outbound traffic through a local proxy, uncomment:
+rem set APP_PROXY_URL=http://localhost:3128
 call npm start

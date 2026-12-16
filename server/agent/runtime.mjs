@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { buildPrompt } from './prompt.mjs';
 import { validateAgentTurn } from './schema.mjs';
+import { resolveProxyConfig, buildChildEnv } from '../net/proxy.mjs';
 
 /** Error raised by agent runtimes; `code` is one of the documented codes. */
 export class AgentError extends Error {
@@ -140,9 +141,9 @@ export function resolveSpawn(exe, args) {
   };
 }
 
-function spawnCli(parts, extraArgs) {
+function spawnCli(parts, extraArgs, childEnv) {
   const r = resolveSpawn(parts[0], [...parts.slice(1), ...extraArgs]);
-  return spawn(r.file, r.args, { shell: false, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, ...r.options });
+  return spawn(r.file, r.args, { shell: false, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, ...r.options, ...(childEnv ? { env: childEnv } : {}) });
 }
 
 const spawnError = (e) =>
@@ -154,7 +155,7 @@ const spawnError = (e) =>
 const helpCache = new Map();
 
 /** Read `<command> --help` once per command (cached); '' when it cannot be read. */
-function probeHelp(command) {
+function probeHelp(command, childEnv) {
   if (!helpCache.has(command)) {
     helpCache.set(
       command,
@@ -162,7 +163,7 @@ function probeHelp(command) {
         let out = '';
         let child;
         try {
-          child = spawnCli(command.split(/\s+/).filter(Boolean), ['--help']);
+          child = spawnCli(command.split(/\s+/).filter(Boolean), ['--help'], childEnv);
         } catch {
           return resolve('');
         }
@@ -191,15 +192,15 @@ function toolFlags(help) {
  * Run the CLI once with `prompt` on stdin; resolves with the envelope's `result` text.
  * @returns {Promise<string>}
  */
-async function runCli(command, model, timeoutMs, prompt) {
-  const flags = toolFlags(await probeHelp(command));
+async function runCli(command, model, timeoutMs, prompt, childEnv) {
+  const flags = toolFlags(await probeHelp(command, childEnv));
   return new Promise((resolve, reject) => {
     const parts = command.split(/\s+/).filter(Boolean);
     const args = ['-p', '--output-format', 'json', ...flags, '--no-session-persistence'];
     if (model) args.push('--model', model);
     let child;
     try {
-      child = spawnCli(parts, args);
+      child = spawnCli(parts, args, childEnv);
     } catch (e) {
       reject(spawnError(e));
       return;
@@ -249,20 +250,22 @@ async function runCli(command, model, timeoutMs, prompt) {
 
 /**
  * Create a runtime backed by the Claude CLI (no tools).
- * @param {{command?:string, model?:string, timeoutMs?:number}} [opts]
+ * @param {{command?:string, model?:string, timeoutMs?:number, proxy?:ReturnType<typeof resolveProxyConfig>}} [opts]
  * @returns {{turn:(conversation:{role:'user'|'agent',text:string}[])=>Promise<import('./schema.mjs').AgentTurn>}}
  */
 export function createClaudeRuntime({
   command = process.env.CLAUDE_CMD || 'claude',
   model = process.env.CLAUDE_MODEL,
   timeoutMs = 120000,
+  proxy = resolveProxyConfig(process.env),
 } = {}) {
+  const childEnv = buildChildEnv(process.env, proxy);
   return {
     async turn(conversation) {
       let retryError;
       let lastText = '';
       for (let attempt = 0; attempt < 2; attempt++) {
-        const text = await runCli(command, model, timeoutMs, buildPrompt(conversation, retryError));
+        const text = await runCli(command, model, timeoutMs, buildPrompt(conversation, retryError), childEnv);
         lastText = text;
         let parsed;
         for (const candidate of extractJsonCandidates(text)) {

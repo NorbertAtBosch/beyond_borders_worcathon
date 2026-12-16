@@ -1,4 +1,5 @@
 /** Read-only Playwright browser for future real-site adapters. */
+import { resolveProxyConfig, browserProxyOptions, redactProxyUrl } from '../net/proxy.mjs';
 
 export class HarnessError extends Error {
   /** @param {string} code @param {string} message */
@@ -22,10 +23,16 @@ export class ReadOnlyViolationError extends Error {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const STATIC_TYPES = new Set(['image', 'font', 'stylesheet']);
 
+/** Chromium launch options; the proxy (when set) is applied at launch level. */
+export function launchOptions({ headless, proxy }) {
+  const opts = browserProxyOptions(proxy);
+  return { headless, ...(opts ? { proxy: opts } : {}) };
+}
+
 /**
- * @param {{headless?: boolean, allowHosts: string[], userAgent?: string}} opts
+ * @param {{headless?: boolean, allowHosts: string[], userAgent?: string, proxy?: ReturnType<typeof resolveProxyConfig>}} opts
  */
-export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent } = {}) {
+export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, proxy = resolveProxyConfig(process.env) } = {}) {
   const hosts = (allowHosts || []).map((h) => h.toLowerCase());
   const hostAllowed = (host) => hosts.some((h) => host === h || host.endsWith(`.${h}`));
   let browser = null;
@@ -36,11 +43,12 @@ export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent }
     launching ??= (async () => {
       const { chromium } = await import('playwright');
       try {
-        browser = await chromium.launch({ headless });
+        browser = await chromium.launch(launchOptions({ headless, proxy }));
       } catch (e) {
         if (/Executable doesn't exist|playwright install/i.test(String(e?.message))) {
           throw new HarnessError('browser_missing', 'Run: npx playwright install chromium');
         }
+        if (e instanceof Error) e.message = redactProxyUrl(e.message);
         throw e;
       } finally {
         launching = null;

@@ -27,6 +27,25 @@ The app listens on http://127.0.0.1:4173 only.
 | `TRAVEL_PROVIDERS` | `fixture` | Comma-separated search providers, e.g. `fixture,wikivoyage` |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
 | `NOMINATIM_URL` | public Nominatim | Geocoder base URL |
+| `APP_PROXY_URL` | unset (inherit) | Proxy for all outbound traffic (Claude CLI, geocoder, real providers); `host:port` or `http(s)://[user:pass@]host:port`. Overrides inherited `HTTPS_PROXY`/`HTTP_PROXY`. |
+
+### Proxy
+
+By default the app uses whatever `HTTPS_PROXY` the launching shell has. To use a different proxy for the app only, set `APP_PROXY_URL`, for example in Windows `cmd`:
+
+```
+set APP_PROXY_URL=http://localhost:3128
+npm start
+```
+
+Or uncomment the example line in `start.cmd`. There is no default value.
+
+- It covers the three outbound paths: the `claude` CLI child, the Nominatim geocoder and the Playwright browser of the real providers.
+- It replaces the inherited `HTTPS_PROXY`, `HTTP_PROXY` and their lower-case forms. `ALL_PROXY` is left untouched.
+- Loopback is never proxied: the CLI and the browser get `NO_PROXY=localhost,127.0.0.1`, and a loopback `NOMINATIM_URL` skips the proxy.
+- An invalid value (other scheme, no port, bad port, a path) logs a warning and falls back to the inherited proxy environment. SOCKS proxies are not supported.
+- Credentials (`http://user:pass@host:port`) are accepted and redacted in logs and responses.
+- At startup the log shows `[proxy] using APP_PROXY_URL http://localhost:3128 (NO_PROXY=localhost,127.0.0.1)`.
 
 ## Real providers
 
@@ -58,7 +77,7 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 When a turn fails, the server log has one line, `[agent] turn failed: code=<code> reason=<reason> <detail>`, that names the cause. The page shows a matching message. The reasons:
 
 - `not_signed_in`: run `claude` once in a terminal and sign in.
-- `network`: the CLI could not reach the Claude API. Check your connection and `HTTPS_PROXY`. The server inherits `HTTPS_PROXY` from its environment, and a corporate proxy that refuses the tunnel (`ERR_PROXY_TUNNEL`) shows up as `reason=network`. Fix the proxy credentials or allow-list, or test with `echo hi | claude -p` in the same shell.
+- `network`: the CLI could not reach the Claude API. Check your connection and your proxy settings. Unless `APP_PROXY_URL` is set, the server inherits `HTTPS_PROXY` from its environment, and a corporate proxy that refuses the tunnel (`ERR_PROXY_TUNNEL`) shows up as `reason=network`. If the shell-level proxy fails that way, set `APP_PROXY_URL=http://localhost:3128` (see Proxy). Fix the proxy credentials or allow-list, or test with `echo hi | claude -p` in the same shell.
 - `model_unavailable`: check `CLAUDE_MODEL`, or unset it to use the CLI default.
 - `rate_limited`: wait a moment and try again.
 - `cli_incompatible`: update Claude Code.

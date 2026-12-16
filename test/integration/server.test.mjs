@@ -1,7 +1,12 @@
 import { test, before, after } from 'node:test';
 import http from 'node:http';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { HOST, startServer } from '../../server/app.mjs';
+import { createGeocoder } from '../../server/geo/nominatim.mjs';
+import { resolveProxyConfig } from '../../server/net/proxy.mjs';
 
 let server;
 let base;
@@ -79,4 +84,22 @@ test('unknown API path returns 404 error shape', async () => {
 test('path traversal is refused', async () => {
   const res = await fetch(`${base}/vendor/leaflet/..%2F..%2Fpackage.json`);
   assert.equal(res.status, 404);
+});
+
+test('geocode 502 body never contains proxy credentials', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'geo-srv-'));
+  const geocoder = createGeocoder({
+    baseUrl: 'http://nominatim.test', cacheFile: join(dir, 'g.json'), minIntervalMs: 0,
+    proxy: resolveProxyConfig({ APP_PROXY_URL: 'http://alice:s3cret@127.0.0.1:1' }),
+  });
+  const srv = await startServer(0, { geocoder });
+  try {
+    const res = await fetch(`http://127.0.0.1:${srv.address().port}/api/geocode?q=x`);
+    const text = await res.text();
+    assert.equal(res.status, 502);
+    assert.equal(JSON.parse(text).error, 'geocoder_unavailable');
+    assert.ok(!/s3cret|alice/.test(text));
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
 });
