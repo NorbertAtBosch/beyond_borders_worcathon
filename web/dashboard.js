@@ -1,35 +1,20 @@
 import { geocode } from './api.js';
 import { attributionOf } from './components/attribution.js';
 import { createMap } from './components/map.js';
+import { el, svg } from './dom.js';
+import { icon } from './components/icons.js';
+import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
+import { buildItinerary } from './components/itinerary.js';
+import { formatMoney, formatTotals, sumByCurrency } from './format.js';
 import { loadTrips, deleteTrip, getTrip, takeStoreNotice } from './store/trips.js';
 
 const DELETE_TEXT = 'Delete this trip from this browser?';
 const EMPTY_TEXT = 'No trips yet. Plan one on the Search tab.';
 
-function el(tag, props = {}, ...kids) {
-  const e = document.createElement(tag);
-  const { testid, ...rest } = props;
-  Object.assign(e, rest);
-  if (testid) e.dataset.testid = testid;
-  e.append(...kids);
-  return e;
-}
-
-/** @param {{amount:number,currency:string}[]} totals */
-function formatTotals(totals) {
-  if (!totals.length) return '0.00';
-  return totals.map((t) => `${Number(t.amount).toFixed(2)} ${t.currency}`).join(' + ');
-}
-
 /** Totals per currency: the booking's own totals when booked, else the sum of offers. */
 function tripTotals(trip) {
   if (Array.isArray(trip.booking?.totals)) return trip.booking.totals;
-  const sums = new Map();
-  for (const o of trip.offers || []) {
-    if (!o.price) continue;
-    sums.set(o.price.currency, (sums.get(o.price.currency) || 0) + Number(o.price.amount));
-  }
-  return [...sums].map(([currency, amount]) => ({ currency, amount }));
+  return sumByCurrency(trip.offers);
 }
 
 function travellersText(t) {
@@ -39,12 +24,32 @@ function travellersText(t) {
   return children ? `${a}, ${children} child${children === 1 ? '' : 'ren'}` : a;
 }
 
+const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
+const FILTERS = [['all', 'All'], ['booked', 'Booked'], ['draft', 'Drafts']];
+
+function artFor(name, kind = 'trip') {
+  const src = cityArtSrc(name);
+  if (src) return el('img', { src, width: 800, height: 400, alt: '' });
+  return svg(offerArtSvg(kind, nextArtId()));
+}
+
+function statusTag(trip) {
+  const status = trip.status || 'draft';
+  return el('span', { className: `tag ${status === 'booked' ? 'tag--ok' : 'tag--draft'}`, testid: 'trip-status' }, status);
+}
+
+function dayLabel(day) {
+  if (!day) return 'Other items';
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
 /** @param {HTMLElement} root */
 export function mountDashboard(root) {
   let map = null;
   /** @type {string|null} */
   let notice = null;
   let message = '';
+  let filter = 'all';
 
   function destroyMap() {
     map?.destroy();
@@ -60,25 +65,47 @@ export function mountDashboard(root) {
       trips = [];
     }
     notice = takeStoreNotice() || notice;
-    const page = el('section', { className: 'dashboard' }, el('h1', {}, 'Trips'));
-    if (notice) page.append(el('p', { className: 'store-notice', testid: 'store-notice', role: 'alert' }, notice));
-    if (message) page.append(el('p', { className: 'dashboard-message', role: 'status' }, message));
-    if (!trips.length) {
-      page.append(el('p', { className: 'empty-state', testid: 'empty-state' }, EMPTY_TEXT));
+    const page = el('section', { className: 'trips-page' });
+    const head = el('header', { className: 'trips-head' },
+      el('div', {}, el('h1', { className: 'h-screen' }, 'Your trips'),
+        el('p', { className: 'meta' }, `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} · saved in this browser`)));
+    const chips = el('div', { className: 'chip-row', attrs: { role: 'radiogroup', 'aria-label': 'Filter trips' } });
+    for (const [value, label] of FILTERS) {
+      const b = el('button', { type: 'button', className: 'chip', attrs: { role: 'radio', 'aria-checked': String(filter === value) } }, label);
+      b.addEventListener('click', () => {
+        filter = value;
+        renderList();
+      });
+      chips.append(b);
     }
-    const list = el('ul', { className: 'trip-list' });
-    for (const trip of trips) list.append(card(trip));
-    if (trips.length) page.append(list);
+    head.append(chips, el('a', { className: 'btn btn--primary', href: '#/' }, 'Plan a trip'));
+    page.append(head);
+    if (notice) page.append(el('p', { className: 'store-notice panel', testid: 'store-notice', attrs: { role: 'alert' } }, notice));
+    if (message) page.append(el('p', { className: 'dashboard-message meta', attrs: { role: 'status' } }, message));
+    if (!trips.length) {
+      const art = el('div', { className: 'empty-art' });
+      art.append(artFor('Vienna'));
+      page.append(el('div', { className: 'panel empty-panel' }, art,
+        el('p', { className: 'empty-state', testid: 'empty-state' }, EMPTY_TEXT),
+        el('a', { className: 'btn btn--primary', href: '#/' }, 'Plan a trip')));
+    } else {
+      const shown = trips.filter((t) => filter === 'all' || (t.status || 'draft') === filter);
+      if (!shown.length) page.append(el('p', { className: 'meta' }, 'No trips match this filter.'));
+      const list = el('ul', { className: 'trip-list' });
+      for (const trip of shown) list.append(card(trip));
+      page.append(list);
+    }
     root.replaceChildren(page);
   }
 
   function card(trip) {
     const r = trip.request || {};
-    const li = el('li', { className: 'trip-card', testid: 'trip-card' });
+    const li = el('li', { className: 'card trip-card', testid: 'trip-card' });
     li.dataset.tripId = trip.id;
-    const open = el('button', { type: 'button', testid: 'trip-open' }, 'Open');
+    const open = el('button', { type: 'button', className: 'btn btn--secondary', testid: 'trip-open' }, 'View itinerary');
     open.addEventListener('click', () => renderDetail(trip.id));
-    const del = el('button', { type: 'button', testid: 'trip-delete' }, 'Delete');
+    const del = el('button', { type: 'button', className: 'btn btn--ghost', testid: 'trip-delete' });
+    del.append(svg(icon('trash')), 'Delete');
     del.addEventListener('click', () => {
       if (!window.confirm(DELETE_TEXT)) return;
       message = '';
@@ -89,18 +116,41 @@ export function mountDashboard(root) {
       }
       renderList();
     });
-    li.append(
-      el('h2', {}, trip.title || r.destination || 'Trip'),
-      el('p', { className: 'trip-dates' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'}`),
-      el('p', { className: 'trip-travellers' }, travellersText(r.travellers)),
-      el('span', { className: `badge badge-${trip.status}`, testid: 'trip-status' }, trip.status || 'draft'),
-      el('p', { className: 'trip-total' }, `Total: ${formatTotals(tripTotals(trip))}`),
-    );
+    const art = el('div', { className: 'trip-art' });
+    art.append(artFor(r.destination || trip.title));
+    const tags = el('div', { className: 'trip-tags' }, statusTag(trip));
     if (trip.booking?.reference) {
-      li.append(el('p', { className: 'trip-reference', testid: 'trip-reference' }, trip.booking.reference));
+      tags.append(el('span', { className: 'tag tag--sim' }, 'Simulated'),
+        el('span', { className: 'ref trip-reference', testid: 'trip-reference' }, trip.booking.reference));
     }
-    li.append(el('div', { className: 'trip-actions' }, open, del));
+    li.append(art, el('div', { className: 'trip-body' },
+      el('h2', { className: 'display trip-city' }, trip.title || r.destination || 'Trip'),
+      el('p', { className: 'meta' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'} · ${travellersText(r.travellers)}`),
+      tags,
+      el('p', { className: 'trip-total price' }, `Total: ${formatTotals(tripTotals(trip))}`),
+      el('div', { className: 'trip-actions' }, open, del)));
     return li;
+  }
+
+  function itinerary(offers) {
+    const wrap = el('div', { className: 'itinerary' });
+    for (const group of buildItinerary(offers)) {
+      const ol = el('ol', { className: 'itin-list' });
+      for (const { time, offer: o } of group.items) {
+        const node = el('span', { className: 'itin-node' });
+        node.append(svg(icon(Object.hasOwn(KIND_ICON, o.kind) ? KIND_ICON[o.kind] : 'ticket', { size: 'sm' })));
+        const body = el('div', { className: 'itin-body' }, el('p', { className: 'itin-name' }, o.title),
+          el('p', { className: 'meta' }, `${o.kind} – ${o.price ? formatMoney(o.price) : ''}`.trim()));
+        const attr = attributionOf(o);
+        if (attr) {
+          if (attr.href) body.append(el('a', { className: 'attribution', href: attr.href, target: '_blank', rel: 'noopener noreferrer' }, attr.text));
+          else body.append(el('span', { className: 'attribution' }, attr.text));
+        }
+        ol.append(el('li', {}, el('span', { className: 'itin-time num' }, time || ''), node, body));
+      }
+      wrap.append(el('section', { className: 'itin-day' }, el('h3', { className: 'label' }, dayLabel(group.day)), ol));
+    }
+    return wrap;
   }
 
   function renderDetail(id) {
@@ -112,33 +162,25 @@ export function mountDashboard(root) {
       return;
     }
     const r = trip.request || {};
-    const back = el('button', { type: 'button' }, 'Back to trips');
+    const back = el('button', { type: 'button', className: 'btn btn--ghost' });
+    back.append(svg(icon('arrow-left')), 'Back to trips');
     back.addEventListener('click', () => {
       message = '';
       renderList();
     });
     const mapEl = el('div', { className: 'map', testid: 'map' });
-    const items = el('ul', { className: 'trip-items' });
-    for (const o of trip.offers || []) {
-      const li = el('li', {}, `${o.title} (${o.kind}) – ${Number(o.price?.amount ?? 0).toFixed(2)} ${o.price?.currency ?? ''}`);
-      const attr = attributionOf(o);
-      if (attr) {
-        li.append(' ');
-        if (attr.href) li.append(el('a', { href: attr.href, target: '_blank', rel: 'noopener noreferrer' }, attr.text));
-        else li.append(el('span', {}, attr.text));
-      }
-      items.append(li);
-    }
-    const detail = el(
-      'section',
-      { className: 'trip-detail', testid: 'trip-detail' },
-      back,
-      el('h1', {}, trip.title || r.destination || 'Trip'),
-      el('p', {}, `${r.startDate ?? '?'} – ${r.endDate ?? '?'} · ${travellersText(r.travellers)} · ${trip.status || 'draft'}`),
-      el('p', { className: 'trip-total' }, `Total: ${formatTotals(tripTotals(trip))}`),
-    );
-    if (trip.booking?.reference) detail.append(el('p', {}, `Reference: ${trip.booking.reference}`));
-    detail.append(mapEl, items);
+    const art = el('div', { className: 'trip-art' });
+    art.append(artFor(r.destination || trip.title));
+    const tags = el('div', { className: 'trip-tags' }, statusTag(trip));
+    if (trip.booking?.reference) tags.append(el('span', { className: 'tag tag--sim' }, 'Simulated'));
+    const info = el('div', { className: 'trip-info' },
+      el('h1', { className: 'h-screen' }, trip.title || r.destination || 'Trip'),
+      el('p', { className: 'meta' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'} · ${travellersText(r.travellers)} · ${trip.status || 'draft'}`),
+      tags);
+    if (trip.booking?.reference) info.append(el('p', {}, `Reference: ${trip.booking.reference}`));
+    info.append(el('p', { className: 'trip-total price' }, `Total: ${formatTotals(tripTotals(trip))}`));
+    const detail = el('section', { className: 'card trip-detail', testid: 'trip-detail' },
+      back, el('div', { className: 'trip-detail-top' }, art, info), mapEl, itinerary(trip.offers || []));
     root.replaceChildren(detail);
 
     map = createMap(mapEl);

@@ -1,4 +1,5 @@
 import { geocode } from '../api.js';
+import { formatMoney, pinLabel } from '../format.js';
 
 const LEAFLET_JS = '/vendor/leaflet/leaflet.js';
 const LEAFLET_CSS = '/vendor/leaflet/leaflet.css';
@@ -25,8 +26,9 @@ const esc = (v) =>
 /**
  * Leaflet map with destination pin and offer markers.
  * @param {HTMLElement} el
+ * @param {{onSelect?: (offerId: string) => void}} [opts]
  */
-export function createMap(el) {
+export function createMap(el, { onSelect } = {}) {
   let map = null;
   let failed = false;
   /** @type {Map<string, any>} */
@@ -42,6 +44,7 @@ export function createMap(el) {
     }
     markers.clear();
     destMarker = null;
+    el.classList.add('map--unavailable');
     el.textContent = 'Map unavailable';
   };
 
@@ -61,12 +64,32 @@ export function createMap(el) {
     return null;
   });
 
-  const icon = (L, cls, id) =>
-    L.divIcon({ className: `marker ${cls}`, html: `<span data-offer-id="${esc(id ?? '')}"></span>`, iconSize: [22, 22] });
+  const offerIcon = (L, o) => {
+    const kind = o.kind === 'hotel' ? 'hotel' : 'activity';
+    return L.divIcon({
+      className: `marker marker-${kind}`,
+      html: `<span class="pin pin--${kind}" data-offer-id="${esc(o.id ?? '')}">${esc(pinLabel(o.price))}</span>`,
+      iconSize: null,
+    });
+  };
+  const destIcon = (L, name) =>
+    L.divIcon({
+      className: 'marker marker-destination',
+      html: `<span class="pin pin--dest" data-offer-id="destination" aria-label="${esc(name)}"></span>`,
+      iconSize: null,
+    });
 
   function clearOffers() {
     for (const m of markers.values()) m.remove();
     markers.clear();
+  }
+
+  function highlight(offerId) {
+    for (const [id, m] of markers) {
+      m.getElement()?.classList.toggle('marker-active', id === offerId);
+      m.setZIndexOffset(id === offerId ? 1000 : 0);
+    }
+    markers.get(offerId)?.openPopup();
   }
 
   return {
@@ -74,9 +97,9 @@ export function createMap(el) {
       const L = await safe;
       if (!L || !map) return;
       destMarker?.remove();
-      destMarker = L.marker([lat, lon], { icon: icon(L, 'marker-destination', 'destination') })
+      destMarker = L.marker([lat, lon], { icon: destIcon(L, name) })
         .addTo(map)
-        .bindPopup(`<strong>${esc(name)}</strong>`);
+        .bindPopup(`<strong class="pop-title">${esc(name)}</strong>`);
       map.setView([lat, lon], 11);
     },
 
@@ -101,22 +124,32 @@ export function createMap(el) {
           if (mine !== version || !map) return;
         }
         if (lat == null || lon == null) continue;
-        const cls = o.kind === 'hotel' ? 'marker-hotel' : 'marker-activity';
-        const price = o.price ? `${esc(o.price.amount)} ${esc(o.price.currency)}` : '';
-        const m = L.marker([lat, lon], { icon: icon(L, cls, o.id) })
+        const price = o.price ? `<span class="pop-price">${esc(formatMoney(o.price))}</span>` : '';
+        const m = L.marker([lat, lon], { icon: offerIcon(L, o) })
           .addTo(map)
-          .bindPopup(`<strong>${esc(o.title)}</strong><br>${price}`);
+          .bindPopup(`<strong class="pop-title">${esc(o.title)}</strong>${price}`);
+        m.on('click', () => {
+          highlight(o.id);
+          onSelect?.(o.id);
+        });
         markers.set(o.id, m);
         points.push([lat, lon]);
       }
       if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 14 });
     },
 
-    highlight(offerId) {
+    highlight,
+
+    /** Hover/focus link between a card and its pin; null clears. */
+    link(offerId) {
       for (const [id, m] of markers) {
-        m.getElement()?.classList.toggle('marker-active', id === offerId);
+        m.getElement()?.classList.toggle('marker-linked', id === offerId);
       }
-      markers.get(offerId)?.openPopup();
+    },
+
+    /** Recompute size after the container was hidden (mobile List/Map toggle). */
+    invalidate() {
+      map?.invalidateSize();
     },
 
     destroy() {

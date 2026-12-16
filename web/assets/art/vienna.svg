@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Vienna at dusk: Karlskirche, St. Stephen's Cathedral and the giant Ferris wheel above the Danube">
+  <defs>
+    <linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B3A6B"/><stop offset=".58" stop-color="#C76B6B"/><stop offset="1" stop-color="#F2B27A"/>
+    </linearGradient>
+    <linearGradient id="vwater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4E6A92"/><stop offset="1" stop-color="#2B3A6B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#vsky)"/>
+  <circle cx="180" cy="236" r="52" fill="#F7D9A0"/>
+  <path d="M0 268C120 236 220 254 320 240C430 224 520 250 640 236C710 228 760 240 800 234V400H0Z" fill="#6E6A8E"/>
+  <g fill="#3F4670">
+    <rect x="0" y="298" width="800" height="102"/>
+    <rect x="20" y="282" width="60" height="20"/><rect x="90" y="290" width="50" height="12"/><rect x="140" y="276" width="40" height="26"/>
+    <rect x="205" y="268" width="90" height="34"/>
+    <path d="M215 268a35 35 0 0 1 70 0z"/>
+    <rect x="246" y="220" width="8" height="16"/>
+    <rect x="190" y="236" width="12" height="66"/><rect x="187" y="230" width="18" height="6"/>
+    <rect x="298" y="236" width="12" height="66"/><rect x="295" y="230" width="18" height="6"/>
+    <path d="M350 300l10-38h100l10 38z"/>
+    <path d="M398 300v-70l6-16 6-94 6 94 6 16v70z"/>
+    <rect x="440" y="240" width="18" height="60"/><path d="M440 240l9-14 9 14z"/>
+    <rect x="480" y="284" width="40" height="16"/><rect x="530" y="290" width="50" height="10"/>
+    <rect x="720" y="280" width="60" height="20"/><rect x="760" y="290" width="40" height="10"/>
+  </g>
+  <g fill="none" stroke="#3F4670" stroke-linecap="round">
+    <circle cx="640" cy="220" r="64" stroke-width="4"/>
+    <circle cx="640" cy="220" r="57" stroke-width="1.5"/>
+    <path d="M640 156v128M576 220h128M595 175l90 90M685 175l-90 90" stroke-width="1.5"/>
+    <path d="M606 300l34-80 34 80" stroke-width="5"/>
+  </g>
+  <g fill="#3F4670">
+    <circle cx="704" cy="220" r="5"/><circle cx="685" cy="175" r="5"/><circle cx="640" cy="156" r="5"/><circle cx="595" cy="175" r="5"/>
+    <circle cx="576" cy="220" r="5"/><circle cx="595" cy="265" r="5"/><circle cx="685" cy="265" r="5"/>
+  </g>
+  <path d="M0 352V316h40l12-12 12 12h56v6h50v-12h30l10-10 10 10h30v14h80v-10h50l12-8 12 8h66v12h70v-14h50l10-10 10 10h90v10h60v-14h40v44z" fill="#1B2547"/>
+  <g fill="#F2B27A" opacity=".85">
+    <rect x="62" y="326" width="6" height="8"/><rect x="186" y="326" width="6" height="8"/><rect x="290" y="334" width="6" height="8"/>
+    <rect x="420" y="326" width="6" height="8"/><rect x="560" y="324" width="6" height="8"/><rect x="726" y="332" width="6" height="8"/>
+  </g>
+  <rect y="348" width="800" height="52" fill="url(#vwater)"/>
+  <path d="M150 364h60M160 375h40M170 386h20" stroke="#F2B27A" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+</svg>

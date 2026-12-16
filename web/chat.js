@@ -3,8 +3,24 @@ import { createMap } from './components/map.js';
 import { renderQuestionForm } from './components/questionForm.js';
 import { mountBasket } from './booking.js';
 import { saveTrip } from './store/trips.js';
+import { el, svg } from './dom.js';
+import { formatMoney } from './format.js';
+import { icon } from './components/icons.js';
+import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
+import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase } from './components/offerView.js';
 
 const KEY = 'bb.chat.v1';
+const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
+const EXAMPLES = [
+  'A long weekend in Lisbon in March for two',
+  'Three nights in Barcelona in April, just me',
+  'Vienna in January with my partner',
+];
+const CITIES = [
+  { name: 'Lisbon', slug: 'lisbon', prompt: 'A trip to Lisbon please' },
+  { name: 'Barcelona', slug: 'barcelona', prompt: 'A trip to Barcelona please' },
+  { name: 'Vienna', slug: 'vienna', prompt: 'A trip to Vienna please' },
+];
 
 /** Restore {conversation, turn, results} saved by persist(); tolerates the old bare-array shape. */
 function loadState() {
@@ -23,14 +39,12 @@ function loadState() {
   }
 }
 
-function el(tag, props = {}, ...kids) {
-  const e = document.createElement(tag);
-  const { testid, ...rest } = props;
-  Object.assign(e, rest);
-  if (testid) e.dataset.testid = testid;
-  e.append(...kids);
-  return e;
-}
+const withIcon = (name, size, ...kids) => {
+  const s = el('span', { className: 'ico-wrap' });
+  s.append(svg(icon(name, { size })));
+  return [s, ...kids];
+};
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** @param {HTMLElement} root */
 export function mountChat(root) {
@@ -40,10 +54,14 @@ export function mountChat(root) {
   /** @type {any} */
   let turn = saved.turn; // last agent turn: clarify | ready
   let busy = false;
+  /** @type {'agent'|'search'} display only */
+  let busyKind = 'agent';
   let error = '';
   let retry = null;
   let results = saved.results; // {request, offers, errors}
   let map = null;
+  /** @type {'list'|'map'} */
+  let viewMode = 'list';
 
   const persist = () => {
     try {
@@ -53,10 +71,11 @@ export function mountChat(root) {
     }
   };
 
-  async function run(action) {
+  async function run(action, kind = 'agent') {
     busy = true;
+    busyKind = kind;
     error = '';
-    retry = () => run(action);
+    retry = () => run(action, kind);
     render();
     try {
       await action();
@@ -83,18 +102,6 @@ export function mountChat(root) {
   function sendUser(text) {
     conversation.push({ role: 'user', text });
     persist();
-    return run(async () => {
-      try {
-        await sendConversation();
-      } catch (e) {
-        // keep the conversation consistent for Retry: drop nothing, resend as-is
-        throw e;
-      }
-    });
-  }
-
-  function retryable() {
-    // Retry re-sends the same conversation (the failed user message is already in it).
     return run(sendConversation);
   }
 
@@ -119,37 +126,289 @@ export function mountChat(root) {
     render();
   }
 
-  function renderResults() {
-    const { request, offers } = results;
-    const wrap = el('section', { className: 'results' }, el('h2', {}, 'Results'));
-    const mapEl = el('div', { className: 'map', testid: 'map' });
-    const basketEl = el('div', { className: 'basket' });
-    const list = el('ul', { className: 'result-list' });
-    const msg = el('p', { className: 'save-message', role: 'status' });
-    const basket = mountBasket(basketEl, { request });
+  /** The one chat form: used as the hero composer and as the chat column composer. */
+  function chatForm({ hero }) {
+    const input = el('input', { type: 'text', placeholder: 'Describe your trip…', testid: 'chat-input', disabled: busy, attrs: { 'aria-label': 'Trip request' } });
+    const send = el('button', { type: 'submit', className: hero ? 'btn btn--primary btn--lg' : 'btn btn--primary icon-send', testid: 'chat-send', disabled: busy });
+    if (hero) send.append('Plan trip');
+    else send.append(svg(icon('send')), el('span', { className: 'visually-hidden' }, 'Send'));
+    if (!hero) send.setAttribute('aria-label', 'Send');
+    const form = el('form', { className: 'composer chat-form' }, input, send);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      results = null;
+      turn = null;
+      sendUser(text);
+    });
+    return { form, input };
+  }
 
-    if (offers.length === 0) list.append(el('li', {}, 'No results found.'));
-    for (const o of offers) {
-      const li = el('li', { className: 'result-item', testid: 'result-item' });
-      li.dataset.offerId = o.id;
-      li.append(el('strong', {}, o.title), ` – ${Number(o.price.amount).toFixed(2)} ${o.price.currency} `);
-      const attr = o.details?.attribution;
-      if (attr) {
-        if (o.url) li.append(el('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer' }, attr));
-        else li.append(el('span', {}, attr));
-      }
-      li.append(' ');
-      const add = el('button', { type: 'button', testid: 'add-to-trip' }, 'Add to trip');
-      add.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        basket.add(o);
-      });
-      li.append(add);
-      li.addEventListener('click', () => map?.highlight(o.id));
-      list.append(li);
+  function startOverButton() {
+    const so = el('button', { type: 'button', className: 'btn btn--ghost', testid: 'start-over', disabled: busy }, 'Start over');
+    so.addEventListener('click', startOver);
+    return so;
+  }
+
+  function renderHero() {
+    const { form, input } = chatForm({ hero: true });
+    const fill = (text) => {
+      input.value = text;
+      input.focus();
+    };
+    const examples = el('div', { className: 'chip-row' });
+    for (const text of EXAMPLES) {
+      const b = el('button', { type: 'button', className: 'chip' }, text);
+      b.addEventListener('click', () => fill(text));
+      examples.append(b);
+    }
+    const tiles = el('div', { className: 'tile-grid' });
+    for (const c of CITIES) {
+      const img = el('img', { src: `assets/art/${c.slug}.svg`, width: 800, height: 400, alt: `${c.name} skyline at dusk` });
+      const t = el('button', { type: 'button', className: 'card card--lift city-tile' },
+        img, el('span', { className: 'display' }, c.name), el('span', { className: 'meta' }, 'Flights, stays and things to do'));
+      t.addEventListener('click', () => fill(c.prompt));
+      tiles.append(t);
+    }
+    return el('div', { className: 'hero-wrap' },
+      el('section', { className: 'firstrun' },
+        el('h1', { className: 'h-hero' }, "Describe a trip. We'll find the flights, the stay and things to do."),
+        el('p', { className: 'meta' }, 'Tell the agent where and when. It asks what it needs, then searches.'),
+        form,
+        examples,
+        el('p', { className: 'fine' }, 'Bookings here are simulated'),
+      ),
+      el('section', { className: 'firstrun-tiles' }, el('h2', { className: 'h-panel' }, 'Or start from a city with sample offers'), tiles),
+    );
+  }
+
+  function summaryCard({ compact }) {
+    const r = turn?.request || results?.request || {};
+    const art = el('div', { className: 'summary-art' });
+    const src = cityArtSrc(r.destination);
+    if (src) art.append(el('img', { src, width: 800, height: 400, alt: '' }));
+    else art.append(svg(offerArtSvg('trip', nextArtId())));
+
+    const facts = el('dl', { className: 'facts' });
+    const fact = (k, v) => {
+      if (v === undefined || v === null || v === '') return;
+      facts.append(el('div', {}, el('dt', { className: 'label' }, k), el('dd', { className: 'meta' }, v)));
+    };
+    fact('From', r.origin);
+    if (r.travellers) {
+      const { adults = 0, children = 0 } = r.travellers;
+      fact('Travellers', `${adults} adult${adults === 1 ? '' : 's'}${children ? `, ${children} child${children === 1 ? '' : 'ren'}` : ''}`);
+    }
+    if (r.budget) fact('Budget', formatMoney(r.budget));
+    if (Array.isArray(r.interests) && r.interests.length) {
+      const dd = el('dd', { className: 'chip-row' });
+      for (const i of r.interests) dd.append(el('span', { className: 'tag' }, i));
+      facts.append(el('div', {}, el('dt', { className: 'label' }, 'Interests'), dd));
     }
 
-    const save = el('button', { type: 'button', testid: 'save-draft' }, 'Save as draft');
+    const card = el('article', { className: compact ? 'panel trip-summary trip-summary--compact' : 'panel trip-summary', testid: 'summary' });
+    card.append(art, el('h2', { className: 'display' }, r.destination || 'Your trip'),
+      el('p', { className: 'meta' }, `${r.startDate ?? '?'} – ${r.endDate ?? '?'}`));
+    if (compact) {
+      card.append(el('span', { className: 'tag' }, `Searched · ${results.offers.length} ${results.offers.length === 1 ? 'offer' : 'offers'}`));
+      return card;
+    }
+    card.append(facts, el('p', { className: 'summary-text' }, turn.summary));
+    const b = el('button', { type: 'button', className: 'btn btn--primary btn--lg', testid: 'search-button', disabled: busy }, 'Search');
+    b.addEventListener('click', () => {
+      run(doSearch, 'search');
+    });
+    card.append(b);
+    return card;
+  }
+
+  function loadingPanel() {
+    const skel = el('div', { className: 'skeleton-list', attrs: { 'aria-hidden': 'true' } });
+    for (let i = 0; i < 3; i += 1) {
+      skel.append(el('div', { className: 'card offer skeleton-card' },
+        el('div', { className: 'skeleton offer-art' }),
+        el('div', { className: 'offer-body' }, el('div', { className: 'skeleton skeleton--title' }), el('div', { className: 'skeleton skeleton--line' }))));
+    }
+    return el('div', { className: 'state-loading panel' },
+      el('p', { className: 'thinking h-panel', testid: 'thinking', attrs: { role: 'status' } }, 'Searching for offers…'), skel);
+  }
+
+  function renderChatCol() {
+    const col = el('aside', { className: 'chat-col', attrs: { 'aria-label': 'Trip chat' } });
+    const head = el('header', { className: 'chat-head' }, el('h1', { className: 'h-panel' }, 'Plan a trip'));
+    if (!error) head.append(startOverButton());
+    const log = el('div', { className: 'chat-log', attrs: { role: 'log', tabindex: '0', 'aria-label': 'Conversation' } });
+    for (const m of conversation) {
+      log.append(el('p', { className: `msg msg-${m.role} bubble bubble--${m.role === 'user' ? 'user' : 'agent'}` }, m.text));
+    }
+    if (busy && busyKind === 'agent') {
+      log.append(el('p', { className: 'bubble bubble--agent thinking', testid: 'thinking', attrs: { role: 'status' } }, 'Thinking…'));
+    }
+    if (error) {
+      const alert = el('div', { className: 'error-banner', testid: 'error-banner', attrs: { role: 'alert' } },
+        el('strong', { className: 'error-title' }, 'Something went wrong'), el('span', {}, error));
+      const r = el('button', { type: 'button', className: 'btn btn--secondary', testid: 'retry' }, 'Retry');
+      r.addEventListener('click', () => (retry ? retry() : null));
+      alert.append(el('div', { className: 'error-actions' }, r, startOverButton()));
+      log.append(alert);
+    }
+    col.append(head, log);
+    if (results) col.append(summaryCard({ compact: true }));
+    col.append(chatForm({ hero: false }).form);
+    return col;
+  }
+
+  function renderStage() {
+    const stage = el('section', { className: 'stage' });
+    if (!busy && turn?.kind === 'clarify' && !error) {
+      const form = renderQuestionForm(turn.questions, (answers) => {
+        turn = null;
+        results = null;
+        sendUser(answers.map((a) => `${a.question}: ${a.answer}`).join('\n'));
+      });
+      stage.append(el('div', { className: 'bubble bubble--agent' }, 'A few quick questions, then I\'ll search.'), form);
+    } else if (busy && busyKind === 'search') {
+      stage.append(loadingPanel());
+    } else if (turn?.kind === 'ready') {
+      stage.append(summaryCard({ compact: false }));
+    }
+    return stage;
+  }
+
+  function offerCard(o, ctx) {
+    const li = el('li', { className: 'card card--lift offer result-item', testid: 'result-item' });
+    li.dataset.offerId = o.id;
+    const body = el('div', { className: 'offer-body' }, el('h4', { className: 'offer-title' }, o.title));
+    const meta = offerMeta(o);
+    if (meta) body.append(el('p', { className: 'offer-meta' }, meta));
+
+    if (o.kind === 'flight') {
+      const t = flightTimes(o);
+      if (t) {
+        const line = el('span', { className: 'route-line' });
+        line.append(svg(icon('plane', { size: 'sm' })));
+        body.append(el('div', { className: 'route num' },
+          el('time', {}, t.depart), line, el('time', {}, t.arrive)));
+      }
+      li.append(el('div', { className: 'offer-art offer-art--flight' }, ...withIcon('plane', 'lg')));
+    } else {
+      const art = el('div', { className: 'offer-art' });
+      art.append(svg(offerArtSvg(o.kind, nextArtId())));
+      li.append(art);
+    }
+    const rating = o.details?.rating;
+    if (o.kind === 'hotel' && rating != null) {
+      const r = el('span', { className: 'rating' });
+      r.append(svg(icon('star', { size: 'sm' })), String(rating));
+      body.append(r);
+    }
+    const attr = o.details?.attribution;
+    if (attr) {
+      if (o.url) body.append(el('a', { className: 'attribution', href: o.url, target: '_blank', rel: 'noopener noreferrer' }, attr));
+      else body.append(el('span', { className: 'attribution' }, attr));
+    }
+    const add = el('button', { type: 'button', className: 'btn btn--add', testid: 'add-to-trip' });
+    add.append(el('span', { className: 'when-off' }, 'Add to trip'), el('span', { className: 'when-on' }, ...withIcon('check', 'sm', 'Added')));
+    add.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ctx.basket().add(o);
+    });
+    body.append(el('div', { className: 'offer-foot' }, el('span', { className: 'price' }, formatMoney(o.price)), add));
+    li.append(body);
+
+    li.addEventListener('click', () => {
+      ctx.select(o.id);
+      map?.highlight(o.id);
+    });
+    const link = (id) => map?.link(id);
+    li.addEventListener('pointerenter', () => link(o.id));
+    li.addEventListener('focusin', () => link(o.id));
+    li.addEventListener('pointerleave', () => link(null));
+    li.addEventListener('focusout', () => link(null));
+    return li;
+  }
+
+  function renderResults(page) {
+    const { request, offers } = results;
+    const groups = groupByKind(offers);
+    const mapEl = el('div', { className: 'map', testid: 'map' });
+    const basketEl = el('div', { className: 'basket-host' });
+    const msg = el('p', { className: 'save-message fine', attrs: { role: 'status' } });
+    let basket = null;
+    const ctx = {
+      basket: () => basket,
+      select(id) {
+        for (const li of page.querySelectorAll('.result-item')) li.classList.toggle('is-selected', li.dataset.offerId === id);
+      },
+    };
+
+    const head = el('header', { className: 'results-head' },
+      el('h2', { className: 'h-panel' }, `${offers.length} ${offers.length === 1 ? 'offer' : 'offers'} in ${request.destination}`),
+      el('p', { className: 'meta' }, `${request.startDate ?? '?'} – ${request.endDate ?? '?'}`));
+
+    const toggle = el('div', { className: 'view-toggle', attrs: { role: 'radiogroup', 'aria-label': 'Results view' } });
+    for (const [mode, label, ico] of [['list', 'List', 'list'], ['map', 'Map', 'map']]) {
+      const b = el('button', { type: 'button', className: 'chip', attrs: { role: 'radio', 'aria-checked': String(viewMode === mode) } });
+      b.append(svg(icon(ico, { size: 'sm' })), label);
+      b.addEventListener('click', () => {
+        viewMode = mode;
+        page.dataset.view = mode;
+        for (const x of toggle.children) x.setAttribute('aria-checked', String(x === b));
+        map?.invalidate();
+      });
+      toggle.append(b);
+    }
+
+    const tablist = el('div', { className: 'tabs', attrs: { role: 'tablist', 'aria-label': 'Offer kinds' } });
+    const scroll = el('div', { className: 'results-scroll' });
+    const tabs = [];
+    KIND_ORDER.forEach((kind, idx) => {
+      const count = groups[kind].length + (kind === 'activity' ? groups.other.length : 0);
+      const tab = el('button', {
+        type: 'button', className: 'tab', id: `tab-${kind}`,
+        attrs: { role: 'tab', 'aria-controls': `panel-${kind}`, 'aria-selected': String(idx === 0), tabindex: idx === 0 ? '0' : '-1' },
+      });
+      tab.append(svg(icon(KIND_ICON[kind], { size: 'sm' })), KIND_LABEL[kind], el('span', { className: 'count' }, String(count)));
+      tabs.push(tab);
+      tablist.append(tab);
+    });
+    const select = (i, focus) => {
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', String(i === j));
+        t.tabIndex = i === j ? 0 : -1;
+      });
+      if (focus) tabs[i].focus();
+      document.getElementById(`panel-${KIND_ORDER[i]}`)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(i, false));
+      t.addEventListener('keydown', (e) => {
+        const n = tabs.length;
+        const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        select(to, true);
+      });
+    });
+
+    if (offers.length === 0) {
+      scroll.append(el('div', { className: 'panel empty-results' },
+        el('p', { className: 'fine' }, 'No results'),
+        el('h3', { className: 'h-panel' }, 'Nothing matched this trip'),
+        el('p', { className: 'meta' }, 'Try other dates, a different budget or another city.')));
+    } else {
+      KIND_ORDER.forEach((kind) => {
+        const list = el('ul', { className: 'result-list' });
+        const items = kind === 'activity' ? [...groups.activity, ...groups.other] : groups[kind];
+        for (const o of items) list.append(offerCard(o, ctx));
+        scroll.append(el('section', { id: `panel-${kind}`, className: 'results-panel', attrs: { role: 'tabpanel', 'aria-labelledby': `tab-${kind}` } },
+          el('h3', { className: 'visually-hidden' }, KIND_LABEL[kind]),
+          items.length ? list : el('p', { className: 'fine' }, `No ${KIND_LABEL[kind].toLowerCase()} found for this trip.`)));
+      });
+    }
+
+    const save = el('button', { type: 'button', className: 'btn btn--secondary', testid: 'save-draft' }, 'Save as draft');
     save.addEventListener('click', () => {
       try {
         const items = basket.items();
@@ -165,10 +424,27 @@ export function mountChat(root) {
       }
     });
 
-    wrap.append(mapEl, list, save, msg, basketEl);
+    const syncAdded = (items) => {
+      const ids = new Set(items.map((o) => o.id));
+      for (const li of page.querySelectorAll('.result-item')) {
+        const b = li.querySelector('[data-testid="add-to-trip"]');
+        if (b) b.dataset.added = String(ids.has(li.dataset.offerId));
+      }
+    };
+    basket = mountBasket(basketEl, { request, onChange: syncAdded });
 
+    page.append(
+      el('section', { className: 'results-col' }, head, toggle, tablist, scroll),
+      el('aside', { className: 'map-col' }, mapEl),
+      el('div', { className: 'basket-dock' }, basketEl, el('div', { className: 'basket-extra' }, save, msg)),
+    );
+
+    ctx.onSelect = (id) => {
+      ctx.select(id);
+      page.querySelector(`.result-item[data-offer-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+    };
     queueMicrotask(async () => {
-      map = createMap(mapEl);
+      map = createMap(mapEl, { onSelect: (id) => ctx.onSelect(id) });
       try {
         const g = await geocode(request.destination);
         await map.showDestination({ name: request.destination, lat: g.lat, lon: g.lon });
@@ -177,67 +453,23 @@ export function mountChat(root) {
       }
       map.showOffers(offers);
     });
-    return wrap;
   }
 
   function render() {
     map?.destroy();
     map = null;
     root.textContent = '';
-    const page = el('div', { className: 'chat' });
-    page.append(el('h1', {}, 'Plan a trip'));
-
-    const log = el('div', { className: 'chat-log', role: 'log' });
-    for (const m of conversation) log.append(el('p', { className: `msg msg-${m.role}` }, m.text));
-    page.append(log);
-
-    if (busy) page.append(el('p', { className: 'thinking', testid: 'thinking', role: 'status' }, 'Thinking…'));
-    if (error) {
-      const b = el('div', { className: 'error-banner', testid: 'error-banner', role: 'alert' }, el('span', {}, error), ' ');
-      const r = el('button', { type: 'button', testid: 'retry' }, 'Retry');
-      r.addEventListener('click', () => (retry ? retry() : null));
-      b.append(r);
-      page.append(b);
+    const phase = searchPhase({ conversation, turn, results, busy, error });
+    const page = el('div', { className: 'search-page' });
+    page.dataset.phase = phase;
+    page.dataset.view = viewMode;
+    if (phase === 'hero') {
+      page.append(renderHero());
+    } else {
+      page.append(renderChatCol());
+      if (phase === 'plan') page.append(renderStage());
+      else renderResults(page);
     }
-
-    if (!busy && turn?.kind === 'clarify' && !error) {
-      const form = renderQuestionForm(turn.questions, (answers) => {
-        turn = null;
-        results = null;
-        sendUser(answers.map((a) => `${a.question}: ${a.answer}`).join('\n'));
-      });
-      page.append(form);
-    }
-    if (turn?.kind === 'ready') {
-      page.append(el('p', { className: 'summary', testid: 'summary' }, turn.summary));
-      if (!results) {
-        const b = el('button', { type: 'button', testid: 'search-button', disabled: busy }, 'Search');
-        b.addEventListener('click', () => {
-          run(doSearch);
-        });
-        page.append(b);
-      }
-    }
-
-    const form = el('form', { className: 'chat-form' });
-    const input = el('input', { type: 'text', placeholder: 'Describe your trip…', testid: 'chat-input', disabled: busy });
-    input.setAttribute('aria-label', 'Trip request');
-    const send = el('button', { type: 'submit', testid: 'chat-send', disabled: busy }, 'Send');
-    form.append(input, send);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      results = null;
-      turn = null;
-      sendUser(text);
-    });
-    const so = el('button', { type: 'button', testid: 'start-over', disabled: busy }, 'Start over');
-    so.addEventListener('click', startOver);
-    form.append(so);
-    page.append(form);
-
-    if (results) page.append(renderResults());
     root.append(page);
   }
 

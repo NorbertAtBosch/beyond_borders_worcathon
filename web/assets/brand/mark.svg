@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Beyond Borders">
+  <rect width="64" height="64" rx="16" fill="#1B2547"/>
+  <path d="M18 37a14 14 0 0 1 28 0z" fill="#E8704A"/>
+  <path d="M12 37h40" stroke="#F4EEE4" stroke-width="3" stroke-linecap="round" stroke-dasharray="4.5 4"/>
+  <path d="M22 44h20M27 50h10" stroke="#F2B27A" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+</svg>

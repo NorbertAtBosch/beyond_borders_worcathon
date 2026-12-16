@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Lisbon at dusk: the castle on the Alfama hill, a tram and the suspension bridge over the Tagus">
+  <defs>
+    <linearGradient id="lsky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B3A6B"/><stop offset=".55" stop-color="#C76B6B"/><stop offset="1" stop-color="#F2B27A"/>
+    </linearGradient>
+    <linearGradient id="lwater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4E6A92"/><stop offset="1" stop-color="#2B3A6B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#lsky)"/>
+  <circle cx="630" cy="222" r="56" fill="#F7D9A0"/>
+  <path d="M380 290C470 270 560 276 640 268C700 262 760 270 800 266V300H380Z" fill="#6E6A8E"/>
+  <g fill="#3F4670">
+    <path d="M0 300C60 240 140 204 260 210C330 214 380 250 430 300Z"/>
+    <rect x="150" y="192" width="90" height="24"/>
+    <rect x="150" y="185" width="10" height="8"/><rect x="170" y="185" width="10" height="8"/><rect x="190" y="185" width="10" height="8"/><rect x="210" y="185" width="10" height="8"/><rect x="230" y="185" width="10" height="8"/>
+    <rect x="196" y="172" width="18" height="20"/>
+    <rect x="554" y="178" width="12" height="122"/><rect x="714" y="178" width="12" height="122"/>
+    <rect x="460" y="282" width="340" height="7"/>
+  </g>
+  <path d="M460 270L560 182Q640 272 720 182L800 250" fill="none" stroke="#3F4670" stroke-width="3"/>
+  <path d="M580 206v76M600 228v54M620 244v38M640 250v32M660 244v38M680 228v54M700 206v76M500 236v46M530 210v72M740 202v80M770 226v56" stroke="#3F4670" stroke-width="1.5"/>
+  <rect y="298" width="800" height="102" fill="url(#lwater)"/>
+  <path d="M0 360V300l20-10 20 10v-8h40l15-12 15 12v14h30l15-10 15 10v-10h40l15-10 15 10v14h40l15-10 15 10v6h40l15-10 15 10v10h50l15-8 15 8v34z" fill="#1B2547"/>
+  <g fill="#F2B27A" opacity=".85">
+    <rect x="52" y="306" width="6" height="8"/><rect x="118" y="316" width="6" height="8"/><rect x="184" y="312" width="6" height="8"/>
+    <rect x="250" y="320" width="6" height="8"/><rect x="330" y="326" width="6" height="8"/>
+  </g>
+  <rect x="300" y="326" width="76" height="26" rx="6" fill="#F2B27A"/>
+  <g fill="#1B2547"><rect x="308" y="332" width="12" height="9" rx="2"/><rect x="326" y="332" width="12" height="9" rx="2"/><rect x="344" y="332" width="12" height="9" rx="2"/><rect x="362" y="332" width="8" height="9" rx="2"/></g>
+  <path d="M338 326l-6-14h12" fill="none" stroke="#1B2547" stroke-width="2"/>
+  <path d="M600 366h60M610 377h40M620 388h20" stroke="#F2B27A" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+</svg>

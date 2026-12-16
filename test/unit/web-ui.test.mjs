@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { formatMoney, sumByCurrency, formatTotals, pinLabel, budgetShare } from '../../web/format.js';
+import { citySlug, cityArtSrc, offerArtSvg, nextArtId } from '../../web/components/art.js';
+import { icon } from '../../web/components/icons.js';
+import { groupByKind, offerMeta, flightTimes, searchPhase, KIND_ORDER } from '../../web/components/offerView.js';
+import { buildItinerary } from '../../web/components/itinerary.js';
+import { THEME_KEY, readTheme, writeTheme, applyTheme } from '../../web/theme.js';
+
+test('formatMoney / sumByCurrency / formatTotals keep today\'s strings', () => {
+  assert.equal(formatMoney({ amount: 120, currency: 'EUR' }), '120.00 EUR');
+  assert.equal(formatTotals([]), '0.00');
+  const totals = sumByCurrency([
+    { price: { amount: 10, currency: 'GBP' } },
+    { price: { amount: 5, currency: 'EUR' } },
+    { title: 'no price' },
+    { price: { amount: 2.5, currency: 'GBP' } },
+  ]);
+  assert.deepEqual(totals, [{ currency: 'GBP', amount: 12.5 }, { currency: 'EUR', amount: 5 }]);
+  assert.equal(formatTotals(totals), '12.50 GBP + 5.00 EUR');
+});
+
+test('pinLabel compacts price and survives a bogus currency', () => {
+  assert.equal(pinLabel({ amount: 95, currency: 'EUR' }), '€95');
+  assert.equal(pinLabel({ amount: 95.4, currency: 'nope!' }), '95 nope!');
+  assert.equal(pinLabel(undefined), '');
+});
+
+test('budgetShare', () => {
+  const eur = [{ currency: 'EUR', amount: 400 }];
+  assert.equal(budgetShare(eur, undefined), null);
+  assert.equal(budgetShare(eur, { amount: 0, currency: 'EUR' }), null);
+  assert.equal(budgetShare([...eur, { currency: 'GBP', amount: 1 }], { amount: 800, currency: 'EUR' }), null);
+  assert.equal(budgetShare(eur, { amount: 800, currency: 'GBP' }), null);
+  assert.equal(budgetShare(eur, { amount: 800, currency: 'EUR' }), 50);
+  assert.equal(budgetShare(eur, { amount: 300, currency: 'EUR' }), 100);
+  assert.equal(budgetShare([{ currency: 'EUR', amount: 100 }], { amount: 300, currency: 'EUR' }), 33);
+});
+
+test('citySlug / cityArtSrc', () => {
+  for (const n of ['Lisbon', 'Lisboa', 'Lisbon 2027-03-10', 'LISBON']) assert.equal(citySlug(n), 'lisbon');
+  assert.equal(citySlug('Wien'), 'vienna');
+  assert.equal(citySlug('BARCELONA'), 'barcelona');
+  assert.equal(citySlug('Porto'), null);
+  assert.equal(citySlug(undefined), null);
+  assert.equal(cityArtSrc('Wien'), 'assets/art/vienna.svg');
+  assert.equal(cityArtSrc('Porto'), null);
+});
+
+test('icons and art are constant, aria-hidden SVG', () => {
+  const names = ['plane', 'bed', 'ticket', 'x', 'check', 'send', 'moon', 'sun', 'star', 'arrow-left', 'map', 'list', 'trash'];
+  for (const n of names) {
+    const s = icon(n);
+    assert.match(s, /^<svg class="ico" /);
+    assert.match(s, /aria-hidden="true"/);
+    assert.ok(!s.includes('${'));
+  }
+  assert.match(icon('x', { size: 'sm' }), /class="ico ico--sm"/);
+  assert.throws(() => icon('nope'), /unknown icon: nope/);
+  const a = offerArtSvg('hotel', nextArtId());
+  const b = offerArtSvg('hotel', nextArtId());
+  assert.match(a, /aria-hidden="true"/);
+  const id = (s) => s.match(/id="(art-sky-[^"]+)"/)[1];
+  assert.notEqual(id(a), id(b));
+  assert.doesNotMatch(offerArtSvg('<script>', 'x"y'), /<script>|x"y/);
+});
+
+test('groupByKind keeps order and buckets unknown kinds', () => {
+  const offers = [{ id: 1, kind: 'hotel' }, { id: 2, kind: 'flight' }, { id: 3, kind: 'weird' }, { id: 4, kind: 'hotel' }];
+  const g = groupByKind(offers);
+  assert.deepEqual(g.hotel.map((o) => o.id), [1, 4]);
+  assert.deepEqual(g.other.map((o) => o.id), [3]);
+  const total = [...KIND_ORDER, 'other'].reduce((n, k) => n + g[k].length, 0);
+  assert.equal(total, offers.length);
+});
+
+test('offerMeta and flightTimes', () => {
+  assert.equal(offerMeta({ kind: 'flight', details: { from: 'FRA', to: 'VIE', stops: 0 } }), 'FRA → VIE · Nonstop');
+  assert.equal(offerMeta({ kind: 'flight', details: { from: 'FRA', to: 'VIE', stops: 1 } }), 'FRA → VIE · 1 stop');
+  assert.equal(offerMeta({ kind: 'flight', details: { stops: 2 } }), '2 stops');
+  assert.equal(offerMeta({ kind: 'hotel', details: { nights: 3, checkIn: '2027-01-15' } }), '3 nights · check-in 2027-01-15');
+  assert.equal(offerMeta({ kind: 'hotel', details: { checkIn: '2027-01-15' } }), 'check-in 2027-01-15');
+  assert.equal(offerMeta({ kind: 'activity', details: { date: '2027-01-16', durationHours: 3 } }), '2027-01-16 · 3 h');
+  assert.equal(offerMeta({ kind: 'activity', details: { durationHours: 3 } }), '3 h');
+  assert.equal(offerMeta({ kind: 'activity' }), '');
+  assert.deepEqual(flightTimes({ details: { departAt: '2027-01-15T07:15:00+01:00', arriveAt: '2027-01-15T10:05:00+01:00' } }), { depart: '07:15', arrive: '10:05' });
+  assert.equal(flightTimes({ details: {} }), null);
+});
+
+test('searchPhase truth table', () => {
+  const base = { conversation: [], turn: null, results: null, busy: false, error: '' };
+  assert.equal(searchPhase(base), 'hero');
+  assert.equal(searchPhase({ ...base, busy: true }), 'plan');
+  assert.equal(searchPhase({ ...base, error: 'x' }), 'plan');
+  assert.equal(searchPhase({ ...base, conversation: [{}] }), 'plan');
+  assert.equal(searchPhase({ ...base, conversation: [{}], results: { offers: [] } }), 'results');
+});
+
+test('theme read/write/apply', () => {
+  const store = (v) => ({ getItem: () => v });
+  assert.equal(readTheme(store('dark')), 'dark');
+  assert.equal(readTheme(store('light')), 'light');
+  assert.equal(readTheme(store(null)), 'light');
+  assert.equal(readTheme(store('garbage')), 'light');
+  assert.equal(readTheme({ getItem() { throw new Error('denied'); } }), 'light');
+  assert.doesNotThrow(() => writeTheme({ setItem() { throw new Error('denied'); } }, 'dark'));
+  const saved = {};
+  writeTheme({ setItem: (k, v) => (saved[k] = v) }, 'dark');
+  assert.deepEqual(saved, { [THEME_KEY]: 'dark' });
+  const root = { dataset: {} };
+  applyTheme(root, 'dark');
+  assert.equal(root.dataset.theme, 'dark');
+  applyTheme(root, 'light');
+  assert.equal('theme' in root.dataset, false);
+  assert.ok(readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8').includes(`'${THEME_KEY}'`));
+});
+
+test('buildItinerary groups by day, sorts, keeps undated last, drops nothing', () => {
+  const offers = [
+    { id: 'a', kind: 'activity', details: { date: '2027-01-17' } },
+    { id: 'h', kind: 'hotel', details: { checkIn: '2027-01-15' } },
+    { id: 'f2', kind: 'flight', details: { departAt: '2027-01-15T18:05:00+01:00' } },
+    { id: 'f1', kind: 'flight', details: { departAt: '2027-01-15T07:15:00+01:00' } },
+    { id: 'x', kind: 'weird' },
+  ];
+  const days = buildItinerary(offers);
+  assert.deepEqual(days.map((d) => d.day), ['2027-01-15', '2027-01-17', null]);
+  assert.deepEqual(days[0].items.map((i) => i.offer.id), ['f1', 'f2', 'h']);
+  assert.equal(days[0].items[0].time, '07:15');
+  assert.equal(days[0].items[2].time, null);
+  assert.equal(days.reduce((n, d) => n + d.items.length, 0), offers.length);
+  assert.deepEqual(buildItinerary([]), []);
+});

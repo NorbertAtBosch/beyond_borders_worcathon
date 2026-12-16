@@ -1,11 +1,58 @@
-[data-testid='basket'] { padding: 0.75rem; }
-[data-testid='basket'] ul { list-style: none; margin: 0 0 0.75rem; padding: 0; }
-[data-testid='basket'] li { display: flex; gap: 0.5rem; justify-content: space-between; padding: 0.25rem 0; }
-.basket-empty { color: #666; }
-.booking-error { background: #fdecea; color: #8a1f11; border: 1px solid #f5c2bd; padding: 0.5rem; border-radius: 4px; }
-.booking-reference { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.05em; margin: 0.25rem 0; }
-.confirm-dialog { max-width: 28rem; border: 1px solid #ccc; border-radius: 8px; padding: 1rem 1.25rem; }
-.confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
-.confirm-dialog ul { padding-left: 1.1rem; }
-.confirm-notice { font-weight: 600; }
-.confirm-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+/* Basket dock under results + map */
+.basket-dock {
+  display: flex; align-items: stretch; gap: var(--s-4); padding: var(--s-3) var(--s-6);
+  background: var(--surface); border-top: 1px solid var(--border); min-width: 0;
+}
+.basket-host { flex: 1 1 auto; min-width: 0; }
+.basket-extra { display: grid; align-content: center; gap: var(--s-1); justify-items: end; flex-shrink: 0; }
+.basket { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-5); }
+.bsk-head { display: flex; align-items: center; gap: var(--s-2); }
+.bsk-list { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: 1 1 240px; min-width: 0; }
+.bsk-line {
+  display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-2);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); min-width: 0;
+}
+.bsk-text { display: grid; min-width: 0; }
+.bsk-title { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.bsk-line .price { font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.bsk-remove { width: 28px; height: 28px; border: 0; background: transparent; }
+.bsk-remove svg { width: 16px; height: 16px; }
+.basket-empty { flex: 1 1 240px; }
+.bsk-end { display: flex; align-items: center; gap: var(--s-3); margin-left: auto; flex-wrap: wrap; }
+.bsk-sum { display: grid; gap: 2px; }
+.bsk-total { font-size: var(--fs-xl); line-height: var(--lh-xl); font-variant-numeric: tabular-nums; }
+.meter { display: block; width: 140px; height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.meter-fill { display: block; height: 100%; background: var(--accent); }
+.booking-error {
+  flex-basis: 100%; padding: var(--s-2) var(--s-3); border-radius: var(--r-md);
+  background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); font-size: var(--fs-sm); line-height: var(--lh-sm);
+}
+.booking-success {
+  flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3);
+  padding: var(--s-3); background: var(--ok-soft); border-radius: var(--r-md);
+}
+.success-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--ok); color: var(--surface); }
+.booking-success .ref { font-size: var(--fs-xl); line-height: var(--lh-xl); letter-spacing: 0.04em; }
+.booking-success .sim-note { flex-basis: 100%; }
+
+/* Confirm dialog */
+.confirm-dialog { width: min(480px, calc(100vw - 32px)); color: var(--ink); box-shadow: var(--shadow-3); }
+.confirm-dialog::backdrop { background: var(--scrim, rgba(14, 20, 38, 0.56)); }
+.confirm-dialog[open] { display: grid; gap: var(--s-4); }
+.confirm-lines { display: grid; gap: var(--s-3); }
+.confirm-lines li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; }
+.confirm-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-sm); background: var(--surface-3); }
+.confirm-what { display: grid; min-width: 0; }
+.confirm-totals { font-size: var(--fs-xl); line-height: var(--lh-xl); }
+.confirm-actions { display: flex; justify-content: flex-end; gap: var(--s-2); }
+
+@media (max-width: 1024px) {
+  .basket-dock { position: sticky; bottom: 0; z-index: 20; padding-inline: var(--s-5); }
+}
+@media (max-width: 640px) {
+  .basket-dock { flex-direction: column; padding: var(--s-2) var(--s-4); gap: var(--s-2); }
+  .basket-extra { justify-items: start; grid-auto-flow: column; align-items: center; gap: var(--s-3); }
+  .bsk-list { flex-wrap: nowrap; overflow-x: auto; }
+  .bsk-end { margin-left: 0; width: 100%; justify-content: space-between; }
+  .bsk-end .tag--sim { display: none; }
+}
