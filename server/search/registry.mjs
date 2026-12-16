@@ -62,7 +62,7 @@ export function loadAdapters(env = process.env) {
  * @param {{adapters: import('./SearchAdapter.mjs').SearchAdapter[]}} registry
  * @param {any} request
  * @param {{timeoutMs?: number, log?: (msg:string)=>void}} [opts]
- * @returns {Promise<{offers: import('./SearchAdapter.mjs').Offer[], errors: {providerId:string,label:string,code:string,message:string}[]}>}
+ * @returns {Promise<{offers: import('./SearchAdapter.mjs').Offer[], errors: {providerId:string,label:string,code:string,message:string,hint?:string}[]}>}
  */
 export async function searchAll(registry, request, { timeoutMs = 30000, log = () => {} } = {}) {
   const offers = [];
@@ -94,6 +94,7 @@ export async function searchAll(registry, request, { timeoutMs = 30000, log = ()
           label: adapter.label,
           code: typeof e?.code === 'string' ? e.code : 'adapter_failed',
           message: e?.message || 'Search failed.',
+          ...(typeof e?.hint === 'string' && /^[a-z_]{1,40}$/.test(e.hint) ? { hint: e.hint } : {}),
         });
       } finally {
         clearTimeout(timer);

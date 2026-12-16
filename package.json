@@ -8,7 +8,8 @@
     "start": "node server/index.mjs --open",
     "test": "node --test \"test/unit/*.test.mjs\" \"test/integration/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "fixtures:check": "node scripts/check-fixtures.mjs"
+    "fixtures:check": "node scripts/check-fixtures.mjs",
+    "nuitee:probe": "node scripts/nuitee-probe.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
