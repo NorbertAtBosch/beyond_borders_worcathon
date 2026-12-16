@@ -10,6 +10,7 @@ import { destinationArt } from './components/destinationPhoto.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
 import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase, shouldAutoSearch } from './components/offerView.js';
 import { isSample, providerNotices } from './components/providerNotice.js';
+import { getVoice } from './components/voice.js';
 
 const KEY = 'bb.chat.v1';
 const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
@@ -48,8 +49,17 @@ const withIcon = (name, size, ...kids) => {
 };
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+function localStore() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** @param {HTMLElement} root */
 export function mountChat(root) {
+  const voice = getVoice({ storage: localStore() });
   /** @type {{role:string,text:string}[]} */
   const saved = loadState();
   let conversation = saved.conversation;
@@ -145,6 +155,14 @@ export function mountChat(root) {
     else send.append(svg(icon('send')), el('span', { className: 'visually-hidden' }, 'Send'));
     if (!hero) send.setAttribute('aria-label', 'Send');
     const form = el('form', { className: 'composer chat-form' }, input, send);
+    const mic = voice.attach({ input, form, onFinal: () => form.requestSubmit() });
+    let extras = [];
+    if (mic) {
+      mic.disabled = busy;
+      form.textContent = '';
+      form.append(input, mic, send);
+      extras = [voice.autoSendToggle(), mic.voiceMessage].filter(Boolean);
+    }
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = input.value.trim();
@@ -153,7 +171,7 @@ export function mountChat(root) {
       turn = null;
       sendUser(text);
     });
-    return { form, input };
+    return { form, input, extras };
   }
 
   function startOverButton() {
@@ -163,8 +181,9 @@ export function mountChat(root) {
   }
 
   function renderHero() {
-    const { form, input } = chatForm({ hero: true });
+    const { form, input, extras } = chatForm({ hero: true });
     const fill = (text) => {
+      voice.abort();
       input.value = text;
       input.focus();
     };
@@ -187,6 +206,7 @@ export function mountChat(root) {
         el('h1', { className: 'h-hero' }, "Describe a trip. We'll find the flights, the stay and things to do."),
         el('p', { className: 'meta' }, 'Tell the agent where and when. It asks what it needs, then searches.'),
         form,
+        ...(extras.length ? [el('div', { className: 'voice-row' }, ...extras)] : []),
         examples,
         el('p', { className: 'fine' }, 'Bookings here are simulated'),
       ),
@@ -246,7 +266,9 @@ export function mountChat(root) {
     }
     col.append(head, log);
     if (results) col.append(summaryCard());
-    col.append(chatForm({ hero: false }).form);
+    const { form, extras } = chatForm({ hero: false });
+    col.append(form);
+    if (extras.length) col.append(el('div', { className: 'voice-row' }, ...extras));
     return col;
   }
 
@@ -462,6 +484,7 @@ export function mountChat(root) {
   }
 
   function render() {
+    voice.abort();
     map?.destroy();
     map = null;
     root.textContent = '';

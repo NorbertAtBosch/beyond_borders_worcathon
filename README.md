@@ -92,6 +92,17 @@ To add a site:
 4. Add the `TERMS_REGISTRY` entry (verdict, license, attribution, reviewedOn), then build the adapter in `server/search/real/` with the shared kit.
 5. Add a recorded fixture and tests with the adapter contract, and register the factory in `server/search/real/index.mjs`.
 
+## Voice input
+
+The chat composers have an optional microphone button for speaking instead of typing.
+
+- Browser support: Chrome and Edge. Firefox has no speech recognition, so the button is hidden there.
+- Network: in these browsers the audio goes to the browser vendor's speech service. A one-time notice is shown before first use. The app itself sends nothing.
+- Auto-send: tick "Send when I stop speaking" to send the request when speech ends.
+- Blocked microphone: the button is disabled with a reason. Re-enable the microphone in the browser's site settings for this page.
+- Preferences (notice accepted, auto-send) live in localStorage under `bb.voice.v1`.
+- The tests use a stubbed recognizer.
+
 ## Manual check with the real Claude CLI
 
 The automated tests use a fake agent. To check the real thing, make sure `claude` is installed and signed in, then:
@@ -102,6 +113,7 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). With the default providers, expect a "Some providers could not be searched" notice from the EU; sample data fills in.
 5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
+7. Optional: click the microphone, accept the notice, say "a weekend in Vienna"; the words appear in the input. Tick "Send when I stop speaking" to send by voice.
 
 ### Troubleshooting the agent
 

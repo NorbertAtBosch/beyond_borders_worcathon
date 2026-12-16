@@ -50,11 +50,13 @@ test('citySlug / cityArtSrc', () => {
 });
 
 test('icons and art are constant, aria-hidden SVG', () => {
-  const names = ['plane', 'bed', 'ticket', 'x', 'check', 'send', 'moon', 'sun', 'star', 'arrow-left', 'map', 'list', 'trash'];
+  const names = ['plane', 'bed', 'ticket', 'x', 'check', 'send', 'moon', 'sun', 'star', 'arrow-left', 'map', 'list', 'trash', 'mic'];
   for (const n of names) {
     const s = icon(n);
     assert.match(s, /^<svg class="ico" /);
     assert.match(s, /aria-hidden="true"/);
+    assert.match(s, /viewBox="0 0 24 24"/);
+    assert.equal(icon(n), s);
     assert.ok(!s.includes('${'));
   }
   assert.match(icon('x', { size: 'sm' }), /class="ico ico--sm"/);

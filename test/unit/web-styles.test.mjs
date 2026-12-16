@@ -66,6 +66,16 @@ test('styles.css has a prefers-reduced-motion block that zeroes durations', () =
   assert.match(m[1], /transition-duration:\s*0\.01ms/);
 });
 
+test('mic pulse stops under prefers-reduced-motion', () => {
+  const text = css['css/chat.css'];
+  const blocks = [...text.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)];
+  const m = blocks.find((b) => /\.mic-btn/.test(b[1]));
+  assert.ok(m, 'block missing');
+  assert.match(m[1], /\.mic-btn[^{]*\{[^}]*animation:\s*none/);
+  // equal specificity: the override must come after the pulse rule to win
+  assert.ok(m.index > text.indexOf('.composer.is-listening .mic-btn { color'), 'override precedes pulse rule');
+});
+
 test('brand and art SVGs exist and have no external href', () => {
   for (const n of ['brand/mark.svg', 'art/vienna.svg', 'art/lisbon.svg', 'art/barcelona.svg']) {
     const s = read(`assets/${n}`);
