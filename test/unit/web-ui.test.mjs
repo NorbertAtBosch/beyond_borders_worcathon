@@ -175,6 +175,16 @@ test('chat.js has no search-button and no non-compact summary', () => {
   assert.ok(!src.includes('compact: false'));
 });
 
+test('every hero prompt names a distinct "starting from" origin', () => {
+  const src = readFileSync(new URL('../../web/chat.js', import.meta.url), 'utf8');
+  const block = src.slice(src.indexOf('const EXAMPLES'), src.indexOf('];', src.indexOf('const CITIES')));
+  const prompts = [...block.matchAll(/'([^']*starting from [^']*)'/g)].map((m) => m[1]);
+  assert.equal(prompts.length, 6);
+  const origins = prompts.map((p) => p.split('starting from ')[1]);
+  assert.equal(new Set(origins).size, 6);
+  for (const [i, p] of prompts.entries()) assert.ok(!p.includes(`in ${origins[i]}`) && !p.includes(`to ${origins[i]}`));
+});
+
 test('photoCreditOf requires author, licence and https sourceUrl; drops non-https licenceUrl', () => {
   const ok = { author: 'A', licence: 'CC BY 4.0', licenceUrl: 'https://l', sourceUrl: 'https://s' };
   assert.deepEqual(photoCreditOf(ok), ok);
