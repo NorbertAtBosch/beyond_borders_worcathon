@@ -31,6 +31,6 @@ test('invalid offers are dropped and logged', async () => {
 });
 
 test('unknown provider message lists known ids', () => {
-  assert.throws(() => loadAdapters({ TRAVEL_PROVIDERS: 'nope' }), { message: "Unknown provider 'nope'. Known: fixture, wikivoyage, google-flights, tripadvisor" });
-  assert.equal(loadAdapters({})[0].id, 'google-flights');
+  assert.throws(() => loadAdapters({ TRAVEL_PROVIDERS: 'nope' }), { message: "Unknown provider 'nope'. Known: fixture, wikivoyage, google-flights, tripadvisor, nuitee" });
+  assert.equal(loadAdapters({})[0].id, 'nuitee');
 });

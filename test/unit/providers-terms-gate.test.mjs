@@ -115,3 +115,20 @@ test('consent POST hosts are allowed for google-flights only', () => {
   assert.match(TERMS_RECIPE.join('|'), /product owner explicitly allows a consent submit/);
   assert.match(assertTermsAllowed('google-flights').notes, /product owner/);
 });
+
+const licensed = { ...good, access: 'licensed-api', credentialEnv: 'X_KEY' };
+
+test('nuitee is a licensed-api entry and passes; scraped entries are unchanged', () => {
+  const e = assertTermsAllowed('nuitee');
+  assert.equal(e.access, 'licensed-api');
+  assert.deepEqual(TERMS_REGISTRY.filter((x) => x.access === 'licensed-api').map((x) => x.providerId), ['nuitee']);
+  assert.deepEqual(termsExceptions().map((x) => x.providerId), ['google-flights', 'tripadvisor']);
+  assert.ok(Object.isFrozen(TERMS_REGISTRY));
+});
+
+test('malformed licensed-api entries throw terms_not_cleared', () => {
+  assert.doesNotThrow(() => assertTermsAllowed('x', [licensed]));
+  const bad = [{ ...licensed, credentialEnv: undefined }, { ...licensed, credentialEnv: ' ' }, { ...licensed, ownerException: exc },
+    { ...licensed, consentPostHosts: ['c.example'] }, { ...licensed, robots: 'r' }, { ...licensed, verdict: 'restricted' }];
+  for (const e of bad) assert.throws(() => assertTermsAllowed('x', [e]), { code: 'terms_not_cleared' });
+});

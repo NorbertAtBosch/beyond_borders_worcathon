@@ -16,6 +16,10 @@ for (const ex of termsExceptions()) {
   }
 }
 
+if (configured.has('nuitee') && !process.env.NUITEE_API_KEY?.trim()) {
+  console.warn('[providers] nuitee: NUITEE_API_KEY is not set; searches will use sample data');
+}
+
 const proxy = resolveProxyConfig(process.env);
 if (proxy.warning) console.warn(`[proxy] ${proxy.warning}`);
 else if (process.env[PROXY_ENV_VAR]?.trim()) console.log(describeProxy(proxy));

@@ -1,6 +1,6 @@
 # Travel agent prototype
 
-A local web app: describe a trip, the Claude CLI turns it into a structured request, search results from real travel sites (with labelled sample data as a fallback) appear on a map, and "Book" creates a **simulated** booking only. No real payment or sign-in happens.
+A local web app: describe a trip, the Claude CLI turns it into a structured request, search results from Nuitee Connect (a licensed API, your own key; the scraped sites are optional) with labelled sample data as a fallback appear on a map, and "Book" creates a **simulated** booking only. No real payment or sign-in happens.
 
 ## Start
 
@@ -24,7 +24,9 @@ The app listens on http://127.0.0.1:4173 only.
 | `CLAUDE_CMD` | `claude` | Claude CLI command |
 | `CLAUDE_MODEL` | CLI default | Model passed to the CLI |
 | `TRAVEL_AGENT_RUNTIME` | `claude` | `claude` or `fake` |
-| `TRAVEL_PROVIDERS` | `google-flights,tripadvisor` | Comma-separated search providers; `fixture` and `wikivoyage` are also selectable |
+| `TRAVEL_PROVIDERS` | `nuitee` | Comma-separated search providers; `google-flights`, `tripadvisor`, `wikivoyage` and `fixture` are also selectable |
+| `NUITEE_API_KEY` | unset | API key for Nuitee Connect; never commit it; sandbox or production, the key decides. Without it searches report `missing_api_key` and sample data fills in |
+| `NUITEE_GUEST_NATIONALITY` | `DE` | Two-letter guest nationality sent with hotel rate searches; an invalid value is ignored |
 | `TRAVEL_FALLBACK` | `fixture` | Sample-data fallback when a real provider returns nothing: `fixture` or `none` |
 | `GOOGLE_CONSENT` | `accept` | Google Flights submits Google's "Accept all" cookie consent once per search (product owner's instruction); any other value reports `consent_required` instead |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
@@ -46,6 +48,7 @@ Or uncomment the example line in `start.cmd`. There is no default value.
 
 - It covers the outbound paths: the `claude` CLI child, the Nominatim geocoder, destination photos (Wikipedia/Wikimedia Commons), destination facts (Wikipedia history extract) and the Playwright browser of the real providers.
 - Server-side HTTP goes through `server/net/outboundFetch.mjs` (allow-listed hosts, GET only, timeout, size cap).
+- Nuitee uses its own POST client (`server/search/real/nuiteeMcp.mjs`). It honours `APP_PROXY_URL`, or else the inherited `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` (only this client; the geocoder and `outboundFetch` keep their behaviour).
 - It replaces the inherited `HTTPS_PROXY`, `HTTP_PROXY` and their lower-case forms. `ALL_PROXY` is left untouched.
 - Loopback is never proxied: the CLI and the browser get `NO_PROXY=localhost,127.0.0.1`, and a loopback `NOMINATIM_URL` skips the proxy.
 - An invalid value (other scheme, no port, bad port, a path) logs a warning and falls back to the inherited proxy environment. SOCKS proxies are not supported.
@@ -55,25 +58,26 @@ Or uncomment the example line in `start.cmd`. There is no default value.
 
 ## Real providers and terms gate
 
-`TRAVEL_PROVIDERS` defaults to `google-flights,tripadvisor`. Add `wikivoyage` (activities) or `fixture` with a comma, e.g. `TRAVEL_PROVIDERS=google-flights,tripadvisor,wikivoyage`.
+`TRAVEL_PROVIDERS` defaults to `nuitee`. Select the scraped providers explicitly, e.g. `TRAVEL_PROVIDERS=google-flights,tripadvisor,wikivoyage`, or add `fixture`.
 
 | Provider id | Kinds | What it reads | Known limitations |
 | --- | --- | --- | --- |
+| `nuitee` | flights, hotels, activities | Nuitee Connect MCP search tools (licensed API, your key) | Response parsers are unverified (synthetic fixtures); search only, never books |
 | `google-flights` | flights | Server-rendered HTML of `www.google.com/travel/flights?q=...` | EU visitors are redirected to a consent wall, which the adapter accepts once per search (product owner's instruction, `GOOGLE_CONSENT`); the browser is allowed to GET the consent hosts for this, and if accepting fails or is switched off: `consent_required`. Results loaded only by script: `upstream_unavailable`. The trip needs an origin, otherwise the provider is skipped. |
 | `tripadvisor` | hotels, activities | Hotel and attraction list pages for the destination | DataDome answers bots with a CAPTCHA: `blocked`. The destination's geo id comes from Wikidata property P3134. Sponsored (ad) listings are excluded. |
 | `wikivoyage` | activities | Wikivoyage article listings (CC BY-SA 4.0) | Few listings carry a price; unpriced ones are skipped. |
 
 Common rules:
 
-- Real providers are read-only: GET requests only, any other request is blocked.
+- Scraped providers are read-only: GET only; `nuitee` may call only its allow-listed search tools (booking tools are refused before any request).
 - Offers without a price are skipped. The app does not click consent walls, except Google's (product owner's instruction, `GOOGLE_CONSENT`), and never solves a CAPTCHA.
 - Attribution is required: each offer carries `details.attribution`, which the chat UI shows. Keep it.
 
-Error codes are reported per provider. The chat shows a "Some providers could not be searched" notice naming each provider and its cause: `consent_required` (cookie consent could not be accepted), `blocked` (bot check), `upstream_unavailable` (no results right now), `rate_limited`, `adapter_timeout`, `read_only_violation`, `browser_missing` (run `npx playwright install chromium`) and `terms_not_cleared`. Any other failure shows a generic "failed".
+Error codes are reported per provider. The chat shows a "Some providers could not be searched" notice naming each provider and its cause: `consent_required` (cookie consent could not be accepted), `blocked` (bot check), `upstream_unavailable` (no results right now), `rate_limited` (also HTTP 429), `missing_api_key` (no key set), `unauthorized` (key rejected, 401/403), `adapter_timeout`, `read_only_violation`, `browser_missing` (run `npx playwright install chromium`) and `terms_not_cleared`. Any other failure shows a generic "failed".
 
 Fallback: when a real provider serves a kind (flights, hotels, activities) but no real offer of that kind came back, labelled sample offers from the `TRAVEL_FALLBACK` provider fill it in. They carry `details.sampleData` and the chat shows "Sample data: ... made-up offers, not from a real site". With `TRAVEL_FALLBACK=none` nothing is filled in. There is no fallback when `fixture` is itself a provider. A failing fallback never fails the search.
 
-Parsers are unverified against live markup. The Google Flights results page and the Tripadvisor hotel and attraction pages could not be recorded (consent wall, CAPTCHA), so those fixtures are SYNTHETIC; only the consent redirect, the DataDome 403 page and the Wikidata responses are recorded. Replace them with pages saved from your own browser.
+Parsers are unverified against live markup. The Google Flights results page and the Tripadvisor hotel and attraction pages could not be recorded (consent wall, CAPTCHA), so those fixtures are SYNTHETIC; only the consent redirect, the DataDome 403 page and the Wikidata responses are recorded. Replace them with pages saved from your own browser. The Nuitee tool list is recorded, but its hotel, flight and experience responses are SYNTHETIC because no working key was available (see `test/fixtures/nuitee/README.md`).
 
 ### Terms exceptions
 
@@ -85,6 +89,10 @@ Both sites' terms restrict automated access. They run under a recorded owner exc
 | `tripadvisor` | restricted | 2026-12-16 | Tripadvisor's terms forbid robots, spiders, scrapers, AI systems or other automated means to access, copy or collect the Services without written permission, and violating robot exclusion headers. robots.txt disallows `/Search`, `/data` and partner paths; `/Hotels-g...` and `/Attractions-g...` are not disallowed. | Product owner, 2026-12-16: chose these sites for a local personal prototype | Same as Google Flights, without the consent POST: GET only, no form or POST, no cookies kept, no consent click |
 
 `wikivoyage` and `wikidata` have verdict `allowed` (open licences) and need no exception.
+
+### Licensed APIs
+
+`nuitee` is `access: licensed-api`, verdict `allowed`: access is licensed with your own key, so it is not scraping and needs no owner exception. It is recorded in the same table; the scraped rows are unchanged.
 
 To add a site:
 
@@ -119,7 +127,7 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 1. Run `start.cmd` and open http://127.0.0.1:4173.
 2. Type "a weekend in Vienna" and send.
 3. Expect clarifying questions (dates, travellers). Answer them and send.
-4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). With the default providers, expect a "Some providers could not be searched" notice from the EU; sample data fills in.
+4. Expect a trip summary in the chat; the search starts on its own (a loading panel, then flight, hotel and activity results with markers on the map). Without `NUITEE_API_KEY`, expect a "Some providers could not be searched" notice saying Nuitee Connect has no API key set; sample data fills in.
 5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
 7. After booking, the bell shows 1 unread; the notification fills in AI-written facts.

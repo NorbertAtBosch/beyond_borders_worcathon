@@ -1,0 +1,7 @@
+{
+  "data": [
+    { "id": "e1", "title": "Alfama walking tour", "price": { "amount": 25, "currency": "EUR" }, "location": { "latitude": 38.711, "longitude": -9.13 }, "durationMinutes": 150, "rating": 4.8, "url": "https://example.test/experiences/e1" },
+    { "id": "e2", "title": "Sintra day trip", "price": { "amount": 70, "currency": "EUR" }, "durationMinutes": 480, "rating": 4.6 },
+    { "id": "e3", "title": "Unpriced fado evening", "location": { "latitude": 38.71, "longitude": -9.14 }, "durationMinutes": 120 }
+  ]
+}
