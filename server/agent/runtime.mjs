@@ -9,18 +9,20 @@ export class AgentError extends Error {
   /**
    * @param {'claude_missing'|'agent_timeout'|'agent_failed'|'agent_invalid_output'} code
    * @param {string} [message]
+   * @param {{reason?: 'not_signed_in'|'network'|'model_unavailable'|'rate_limited'|'cli_incompatible'|'cli_error'|'spawn_failed', detail?: string}} [info]
+   *   `detail` is for server-side logs only and must never be sent to the client.
    */
-  constructor(code, message) {
+  constructor(code, message, { reason, detail } = {}) {
     super(message || code);
     this.name = 'AgentError';
     this.code = code;
+    this.reason = reason;
+    this.detail = detail === undefined ? undefined : String(detail).slice(0, 2000);
   }
 }
 
-/** Extract the first balanced `{…}` block from text, or null. */
-export function extractJsonBlock(text) {
-  const start = text.indexOf('{');
-  if (start < 0) return null;
+/** End index (exclusive) of the balanced `{…}` block starting at `start`, or -1. */
+function balancedEnd(text, start) {
   let depth = 0;
   let inStr = false;
   let esc = false;
@@ -32,9 +34,75 @@ export function extractJsonBlock(text) {
       else if (c === '"') inStr = false;
     } else if (c === '"') inStr = true;
     else if (c === '{') depth++;
-    else if (c === '}' && --depth === 0) return text.slice(start, i + 1);
+    else if (c === '}' && --depth === 0) return i + 1;
   }
-  return null;
+  return -1;
+}
+
+/** Extract the first balanced `{…}` block from text, or null. */
+export function extractJsonBlock(text) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  const end = balancedEnd(text, start);
+  return end < 0 ? null : text.slice(start, end);
+}
+
+const MAX_CANDIDATES = 20;
+
+/** JSON candidates in a reply: fenced blocks first, then non-overlapping balanced `{…}` blocks. */
+export function extractJsonCandidates(text) {
+  const out = [];
+  const fenced = [];
+  for (const m of text.matchAll(/```(?:json)?[ \t]*\r?\n?([\s\S]*?)```/gi)) {
+    fenced.push([m.index, m.index + m[0].length]);
+    const body = m[1].trim();
+    if (body && out.length < MAX_CANDIDATES) out.push(body);
+  }
+  for (let i = text.indexOf('{'); i >= 0 && out.length < MAX_CANDIDATES; i = text.indexOf('{', i + 1)) {
+    const f = fenced.find(([a, b]) => i >= a && i < b);
+    if (f) { i = f[1] - 1; continue; }
+    const end = balancedEnd(text, i);
+    if (end < 0) continue;
+    out.push(text.slice(i, end));
+    i = end - 1;
+  }
+  return out;
+}
+
+const clip = (v, n) => String(v ?? '').slice(0, n);
+
+/**
+ * Classify a failed CLI run from its exit code, stdout envelope and stderr.
+ * @returns {{reason: string, detail: string}}
+ */
+export function classifyCliFailure({ exitCode, stdout = '', stderr = '' }) {
+  let env = null;
+  try {
+    const v = JSON.parse(stdout);
+    if (v && typeof v === 'object') env = v;
+  } catch { /* no envelope */ }
+  const result = env && typeof env.result === 'string' ? env.result : '';
+  const status = env?.api_error_status;
+  const text = `${result}\n${stderr}`;
+  let reason = 'cli_error';
+  // Structured signals win over free text: a proxy 407 or a portal /login URL in the
+  // result of a connection_failed envelope is a network problem, not a sign-in one.
+  if (env?.api_error === 'no_credential' || status === 401 || status === 403) reason = 'not_signed_in';
+  else if (env?.api_error === 'connection_failed') reason = 'network';
+  else if (status === 404) reason = 'model_unavailable';
+  else if (status === 429 || status === 529) reason = 'rate_limited';
+  else if (/not logged in|\/login|invalid api key|(?<!proxy )authentication/i.test(text)) reason = 'not_signed_in';
+  else if (/proxy|ERR_PROXY|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|connection error|couldn't connect/i.test(text)) reason = 'network';
+  else if (/selected model|unrecognized_model|model .*not (exist|found)/i.test(text)) reason = 'model_unavailable';
+  else if (/rate limit|overloaded|usage limit/i.test(text)) reason = 'rate_limited';
+  else if (!env && /unknown option|unrecognized option|unexpected argument/i.test(stderr)) reason = 'cli_incompatible';
+  const parts = [`exit=${exitCode}`];
+  if (env?.api_error) parts.push(`api_error=${env.api_error}`);
+  if (status !== undefined && status !== null) parts.push(`status=${status}`);
+  if (result) parts.push(`result="${clip(result, 500)}"`);
+  else if (!env && stdout.trim()) parts.push(`stdout="${clip(stdout, 500)}"`);
+  if (stderr.trim()) parts.push(`stderr="${clip(stderr, 1000)}"`);
+  return { reason, detail: parts.join(' ') };
 }
 
 const BUILTIN_TOOLS = 'Bash Edit Write Read Glob Grep WebFetch WebSearch Task NotebookEdit TodoWrite';
@@ -80,7 +148,8 @@ function spawnCli(parts, extraArgs) {
 const spawnError = (e) =>
   e.code === 'ENOENT'
     ? new AgentError('claude_missing', e.message)
-    : new AgentError('agent_failed', e.code === 'EINVAL' ? 'The Claude CLI could not be started (EINVAL).' : e.message);
+    : new AgentError('agent_failed', e.code === 'EINVAL' ? 'The Claude CLI could not be started (EINVAL).' : e.message,
+      { reason: 'spawn_failed', detail: `${e.code}: ${e.message}` });
 
 const helpCache = new Map();
 
@@ -154,16 +223,24 @@ async function runCli(command, model, timeoutMs, prompt) {
       finish(reject, spawnError(e)));
     child.on('close', (code) => {
       if (code !== 0) {
-        console.error(`[agent] CLI exited with ${code}: ${stderr.slice(0, 2048)}`);
-        return finish(reject, new AgentError('agent_failed', `CLI exited with code ${code}`));
+        return finish(reject, new AgentError('agent_failed', `CLI exited with code ${code}`,
+          classifyCliFailure({ exitCode: code, stdout, stderr })));
       }
+      let env;
       try {
-        const env = JSON.parse(stdout);
-        if (env && env.is_error) throw new Error('CLI reported an error');
-        finish(resolve, typeof env.result === 'string' ? env.result : '');
-      } catch {
-        finish(reject, new AgentError('agent_failed', 'CLI output was not a JSON envelope'));
+        env = JSON.parse(stdout);
+      } catch { /* handled below */ }
+      if (!env || typeof env !== 'object') {
+        return finish(reject, new AgentError('agent_failed', 'CLI output was not a JSON envelope', {
+          reason: 'cli_error',
+          detail: `exit=0 stdout="${clip(stdout, 500)}" stderr="${clip(stderr, 1000)}"`,
+        }));
       }
+      if (env.is_error) {
+        return finish(reject, new AgentError('agent_failed', 'CLI reported an error',
+          classifyCliFailure({ exitCode: code, stdout, stderr })));
+      }
+      finish(resolve, typeof env.result === 'string' ? env.result : '');
     });
     child.stdin.on('error', () => {});
     child.stdin.end(prompt);
@@ -183,22 +260,26 @@ export function createClaudeRuntime({
   return {
     async turn(conversation) {
       let retryError;
+      let lastText = '';
       for (let attempt = 0; attempt < 2; attempt++) {
         const text = await runCli(command, model, timeoutMs, buildPrompt(conversation, retryError));
-        const block = extractJsonBlock(text);
-        let verdict;
-        if (!block) verdict = { ok: false, errors: ['no JSON object found in reply'] };
-        else {
+        lastText = text;
+        let parsed;
+        for (const candidate of extractJsonCandidates(text)) {
           try {
-            verdict = validateAgentTurn(JSON.parse(block));
-          } catch {
-            verdict = { ok: false, errors: ['reply was not valid JSON'] };
-          }
+            const v = JSON.parse(candidate);
+            if (v && typeof v === 'object' && 'kind' in v) { parsed = v; break; }
+          } catch { /* try the next candidate */ }
         }
+        const verdict = parsed === undefined
+          ? { ok: false, errors: ['no JSON object found in reply'] }
+          : validateAgentTurn(parsed);
         if (verdict.ok) return verdict.value;
         retryError = verdict.errors.join('; ');
+        console.error(`[agent] reply rejected (attempt ${attempt + 1}/2): ${retryError} | reply: ${clip(text, 1000)}`);
       }
-      throw new AgentError('agent_invalid_output', retryError);
+      throw new AgentError('agent_invalid_output', retryError,
+        { detail: `errors: ${retryError} | last reply: ${clip(lastText, 1000)}` });
     },
   };
 }
