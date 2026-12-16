@@ -1,0 +1,31 @@
+import { KIND_LABEL } from './offerView.js';
+
+export const PROVIDER_ERROR_TEXT = Object.freeze({
+  consent_required: 'asks for cookie consent first. This app does not click consent walls.',
+  blocked: 'blocked automated access (bot check). This app does not try to get around it.',
+  upstream_unavailable: 'did not return results right now.',
+  rate_limited: 'asked us to slow down. Try again in a few minutes.',
+  adapter_timeout: 'took too long to answer.',
+  read_only_violation: 'needed a request that read-only mode does not allow.',
+  browser_missing: 'needs the Playwright browser: run npx playwright install chromium.',
+  terms_not_cleared: 'is not cleared in the terms gate.',
+  default: 'failed.',
+});
+
+export function providerNotices(results) {
+  const failures = (results?.errors || []).map((e) => {
+    const label = e.label || e.providerId;
+    const fragment = Object.hasOwn(PROVIDER_ERROR_TEXT, e.code) && e.code !== 'default' ? PROVIDER_ERROR_TEXT[e.code] : PROVIDER_ERROR_TEXT.default;
+    return { label, code: e.code, text: `${label}: ${fragment}` };
+  });
+  const fb = results?.fallback;
+  let sample = null;
+  if (fb) {
+    const kinds = Array.isArray(fb.kinds) ? fb.kinds : [];
+    const names = kinds.map((k) => (KIND_LABEL[k] || k).toLowerCase()).join(' and ');
+    sample = { kinds, text: `Sample data: ${names || 'offers'} below are made-up offers, not from a real site.` };
+  }
+  return { failures, sample };
+}
+
+export const isSample = (offer) => offer?.providerId === 'fixture' || offer?.details?.sampleData === true;

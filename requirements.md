@@ -9,7 +9,7 @@ Example prompt: "I need to visit the Boston office next Thursday, stay near the 
 
 ## 2. Scope
 In scope (prototype):
-- Flights and hotels only.
+- Flights, hotels and activities.
 - Typed input.
 - Clarification, proposal, simulated booking and dashboard (the flow in section 4).
 - Local web app on Windows.
@@ -27,11 +27,11 @@ Out of scope (prototype; roadmap unless stated):
 ## 3. Platform and Technical Constraints
 - TC-1 Web app that runs locally on any Windows computer, one-command start, no cloud deployment.
 - TC-2 The agent runtime is the Claude CLI, running on the user's local machine. It needs internet access and a signed-in Claude CLI.
-- TC-3 Playwright is used to interact with real flight and hotel provider sites (no provider APIs), in read-only mode: search and read results only, never purchase, never enter payment data, stop before any checkout.
+- TC-3 Playwright is used to interact with real flight and hotel provider sites (no provider APIs), in read-only mode: search and read results only, never purchase, never enter payment data, stop before any checkout. Hotels and activities come from Tripadvisor; activities count as in scope since this change.
 - TC-4 Maps and geocoding use free, key-less services: Leaflet with OpenStreetMap tiles for display, Nominatim (or Photon) for place search and geocoding. Respect the Nominatim usage policy (max 1 request/second, proper User-Agent, no bulk use), cache geocoding results locally, and show the required OpenStreetMap attribution in the map UI. Fuzzy phrases such as "near the harbor" are first resolved by the agent to a place name or bounding area, then passed to the geocoder.
 - TC-5 Bookings are simulated (see 5.4). Nothing is ever purchased.
 - TC-6 Provider access is behind an adapter interface (search, quote, book) so real booking adapters can replace the simulated one later and fixture/fake providers can be used in tests.
-- TC-7 Trip data is stored locally only (SQLite or a JSON file on the user's machine). No accounts, telemetry or cloud sync. The only network traffic is the Claude CLI, the provider sites, and OpenStreetMap tiles/geocoding.
+- TC-7 Trip data is stored locally only (SQLite or a JSON file on the user's machine). No accounts, telemetry or cloud sync. The only network traffic is the Claude CLI, the provider sites, Wikidata (to look up a destination's Tripadvisor id), and OpenStreetMap tiles/geocoding.
 
 ## 4. User Flow
 1. The user types a travel request.
@@ -75,11 +75,11 @@ Out of scope (prototype; roadmap unless stated):
 - NFR-2 Setup on a clean Windows machine takes at most 10 minutes with documented prerequisites (Node, Playwright browsers, Claude CLI).
 - NFR-3 The agent shows progress while Playwright searches. First proposal displayed within about 60 s (target).
 - NFR-4 The UI matches the two mockups in layout and style (dark theme, tablet-friendly, responsive).
-- NFR-5 Playwright automation runs read-only and respects the target sites' terms where possible. Search results may be cached locally, and fixture data is available as a fallback for demos and tests.
+- NFR-5 Playwright automation runs read-only and respects the target sites' terms where possible. Search results may be cached locally, and fixture data is available as a fallback for demos and tests. Where a site's terms restrict automated access, use requires a recorded owner exception (TERMS_REGISTRY).
 
 ## 7. Risks
 - R-1 Selectors on real provider sites change and break the Playwright search. Mitigation: isolate each site behind the adapter interface, keep fixtures and tests.
-- R-2 Automated access may violate a provider's terms of use or trigger bot detection. Mitigation: read-only, low request rate, caching, a fixture fallback.
+- R-2 Automated access may violate a provider's terms of use or trigger bot detection. Mitigation: read-only, low request rate, caching, a fixture fallback. Realised: both chosen sites restrict automation; Google shows EU visitors a consent wall and Tripadvisor answers bots with a CAPTCHA. The adapters report this per provider and never bypass it.
 - R-3 Search latency may exceed the 60 s target. Mitigation: progress UI, parallel searches, caching.
 - R-4 Nominatim geocoding is less precise than commercial services for fuzzy phrases. Mitigation: see TC-4.
 
@@ -97,4 +97,4 @@ Out of scope (prototype; roadmap unless stated):
 Speech-to-text input; real or test-environment booking adapters; payment handling; failure and partial-booking recovery; travel policy; ground transport; accounts and multi-user.
 
 ## 10. Open Questions
-- Q-D Which flight site(s) and which hotel site(s) should Playwright search? To be chosen by the product owner. Selection criteria: no login required for search, stable markup, acceptable terms of use.
+- Q-D Which flight site(s) and which hotel site(s) should Playwright search? To be chosen by the product owner. Selection criteria: no login required for search, stable markup, acceptable terms of use. Decided 2026-12-16 by the product owner: Google Flights (flights) and Tripadvisor (hotels, activities). Both sites' terms restrict automated access; they run under a recorded owner-accepted exception (see README, Terms exceptions), read-only, throttled, cached, no bypass, with a labelled sample-data fallback.

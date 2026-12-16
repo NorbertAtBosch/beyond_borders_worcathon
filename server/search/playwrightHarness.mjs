@@ -23,6 +23,25 @@ export class ReadOnlyViolationError extends Error {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const STATIC_TYPES = new Set(['image', 'font', 'stylesheet']);
 
+/** Lowercase hostname of a URL, or '' when it does not parse. */
+export function landingHost(finalUrl) {
+  try {
+    return new URL(String(finalUrl)).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** True when host equals an allowed host or is a subdomain of one. */
+export function isHostAllowed(host, allowHosts) {
+  const h = String(host || '').toLowerCase();
+  if (!h) return false;
+  return (allowHosts || []).some((a) => {
+    const x = String(a).toLowerCase();
+    return h === x || h.endsWith(`.${x}`);
+  });
+}
+
 /** Chromium launch options; the proxy (when set) is applied at launch level. */
 export function launchOptions({ headless, proxy }) {
   const opts = browserProxyOptions(proxy);
@@ -30,11 +49,11 @@ export function launchOptions({ headless, proxy }) {
 }
 
 /**
- * @param {{headless?: boolean, allowHosts: string[], userAgent?: string, proxy?: ReturnType<typeof resolveProxyConfig>}} opts
+ * @param {{headless?: boolean, allowHosts: string[], userAgent?: string, javaScriptEnabled?: boolean, locale?: string, proxy?: ReturnType<typeof resolveProxyConfig>}} opts
  */
-export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, proxy = resolveProxyConfig(process.env) } = {}) {
+export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, javaScriptEnabled = true, locale, proxy = resolveProxyConfig(process.env) } = {}) {
   const hosts = (allowHosts || []).map((h) => h.toLowerCase());
-  const hostAllowed = (host) => hosts.some((h) => host === h || host.endsWith(`.${h}`));
+  const hostAllowed = (host) => isHostAllowed(host, hosts);
   let browser = null;
   let launching = null;
 
@@ -69,7 +88,7 @@ export function createReadOnlyBrowser({ headless = true, allowHosts, userAgent, 
     async withPage(fn, { signal } = {}) {
       if (signal?.aborted) throw new HarnessError('aborted', 'Search was cancelled.');
       const b = await launch();
-      const context = await b.newContext({ acceptDownloads: false, serviceWorkers: 'block', ...(userAgent ? { userAgent } : {}) });
+      const context = await b.newContext({ acceptDownloads: false, serviceWorkers: 'block', ...(userAgent ? { userAgent } : {}), javaScriptEnabled, ...(locale ? { locale } : {}) });
       const violations = [];
       const onAbort = () => context.close().catch(() => {});
       signal?.addEventListener('abort', onAbort, { once: true });

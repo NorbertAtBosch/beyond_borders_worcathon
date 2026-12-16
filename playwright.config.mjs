@@ -13,6 +13,7 @@ export default defineConfig({
       TRAVEL_AGENT_RUNTIME: 'fake',
       TRAVEL_GEOCODER: 'fixture',
       TRAVEL_PROVIDERS: 'fixture',
+      TRAVEL_FALLBACK: 'none',
     },
   },
 });

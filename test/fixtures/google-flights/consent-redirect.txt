@@ -1,0 +1,2 @@
+HTTP/1.1 302 Found
+Location: https://consent.google.com/c/o?continue=https://www.google.com/travel/flights?q%3DFlights%2Bfrom%2BFRA%2Bto%2BLIS%26hl%3Den%26curr%3DEUR&hl=en&ppc=%5B%5B43,null,null,%5Bnull,null,null,null,%5Bnull,2%5D%5D%5D,%5B77919732,63,null,null,5%5D,%5B%5Bnull,null,%222b3a9261-b069-47a5-9618-02e7fd4708e1%22%5D%5D,%5Bnull,1,2%5D,%5B%5B0%5D%5D%5D

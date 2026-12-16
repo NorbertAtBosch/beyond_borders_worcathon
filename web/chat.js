@@ -8,6 +8,7 @@ import { formatMoney } from './format.js';
 import { icon } from './components/icons.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
 import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase } from './components/offerView.js';
+import { isSample, providerNotices } from './components/providerNotice.js';
 
 const KEY = 'bb.chat.v1';
 const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
@@ -108,7 +109,7 @@ export function mountChat(root) {
   async function doSearch() {
     const request = turn.request;
     const r = await search(request);
-    results = { request, offers: r.offers || [], errors: r.errors || [] };
+    results = { request, offers: r.offers || [], errors: r.errors || [], fallback: r.fallback ?? null };
     persist();
   }
 
@@ -297,6 +298,7 @@ export function mountChat(root) {
       art.append(svg(offerArtSvg(o.kind, nextArtId())));
       li.append(art);
     }
+    if (isSample(o)) body.append(el('span', { className: 'tag tag--sample', testid: 'sample-tag' }, 'Sample data'));
     const rating = o.details?.rating;
     if (o.kind === 'hotel' && rating != null) {
       const r = el('span', { className: 'rating' });
@@ -329,6 +331,20 @@ export function mountChat(root) {
     return li;
   }
 
+  function renderProviderNotices(res) {
+    const { failures, sample } = providerNotices(res);
+    if (!failures.length && !sample) return null;
+    const box = el('div', { className: 'provider-notices' });
+    if (failures.length) {
+      const ul = el('ul', {});
+      for (const f of failures) ul.append(el('li', {}, f.text));
+      box.append(el('div', { className: 'notice notice--warn', testid: 'provider-notice', attrs: { role: 'status' } },
+        el('strong', {}, 'Some providers could not be searched'), ul));
+    }
+    if (sample) box.append(el('div', { className: 'notice notice--sample', testid: 'sample-data-notice' }, sample.text));
+    return box;
+  }
+
   function renderResults(page) {
     const { request, offers } = results;
     const groups = groupByKind(offers);
@@ -346,6 +362,8 @@ export function mountChat(root) {
     const head = el('header', { className: 'results-head' },
       el('h2', { className: 'h-panel' }, `${offers.length} ${offers.length === 1 ? 'offer' : 'offers'} in ${request.destination}`),
       el('p', { className: 'meta' }, `${request.startDate ?? '?'} – ${request.endDate ?? '?'}`));
+
+    const noticesEl = renderProviderNotices(results);
 
     const toggle = el('div', { className: 'view-toggle', attrs: { role: 'radiogroup', 'aria-label': 'Results view' } });
     for (const [mode, label, ico] of [['list', 'List', 'list'], ['map', 'Map', 'map']]) {
@@ -434,7 +452,7 @@ export function mountChat(root) {
     basket = mountBasket(basketEl, { request, onChange: syncAdded });
 
     page.append(
-      el('section', { className: 'results-col' }, head, toggle, tablist, scroll),
+      el('section', { className: 'results-col' }, head, ...(noticesEl ? [noticesEl] : []), toggle, tablist, scroll),
       el('aside', { className: 'map-col' }, mapEl),
       el('div', { className: 'basket-dock' }, basketEl, el('div', { className: 'basket-extra' }, save, msg)),
     );

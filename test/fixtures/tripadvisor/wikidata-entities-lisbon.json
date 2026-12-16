@@ -1,0 +1,28 @@
+{
+ "entities": {
+  "Q597": {
+   "type": "item",
+   "id": "Q597",
+   "claims": {
+    "P3134": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P3134",
+       "hash": "e031c60fa40c251e20cd84c8ab72eea3435a2f40",
+       "datavalue": {
+        "value": "189158",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "Q597$0cd02c39-406e-056c-2f7f-df83263a2c7a",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ "success": 1
+}

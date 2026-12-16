@@ -99,3 +99,62 @@ export function throwIfAborted(signal) {
     throw err;
   }
 }
+
+export const PROVIDER_ERROR_CODES = Object.freeze(['consent_required', 'blocked', 'upstream_unavailable', 'rate_limited']);
+
+export function providerError(providerId, code, message) {
+  const err = new Error(`${providerId}: ${message}`);
+  err.code = code;
+  err.providerId = providerId;
+  return err;
+}
+
+function hostAllowed(host, hosts) {
+  const h = host.toLowerCase();
+  return hosts.some((a) => { const x = a.toLowerCase(); return h === x || h.endsWith(`.${x}`); });
+}
+
+/**
+ * Classify a fetched landing page. Returns null when usable, `{empty:true}` for 404,
+ * otherwise the coded error to throw.
+ */
+export function classifyLanding({
+  providerId, status, finalUrl, html, allowHosts, consentHosts = [], blockMarkers = [], consentMarkers = [],
+}) {
+  let host = '';
+  try { host = new URL(finalUrl).hostname; } catch { /* unparseable: treated as foreign below */ }
+  const text = typeof html === 'string' ? html : '';
+  if ((host && hostAllowed(host, consentHosts)) || consentMarkers.some((re) => re.test(text))) {
+    return providerError(providerId, 'consent_required', 'consent page shown');
+  }
+  if (blockMarkers.some((re) => re.test(text)) || status === 403) {
+    return providerError(providerId, 'blocked', 'access blocked');
+  }
+  if (status === 429) return providerError(providerId, 'rate_limited', 'rate limited');
+  if (!host || !hostAllowed(host, allowHosts)) {
+    return providerError(providerId, 'blocked', `redirected to ${host || String(finalUrl)}`);
+  }
+  if (status === 404) return { empty: true };
+  if (status >= 400) return providerError(providerId, 'upstream_unavailable', `HTTP ${status}`);
+  return null;
+}
+
+const TRIPPING = new Set(['consent_required', 'blocked', 'rate_limited']);
+
+/** Remembers a tripping error for `ms` so callers can fail fast without network. */
+export function createCooldown({ ms, now = Date.now }) {
+  let err = null;
+  let until = 0;
+  return {
+    check() {
+      if (err && now() < until) return err;
+      err = null;
+      return null;
+    },
+    trip(e) {
+      if (!e || !TRIPPING.has(e.code)) return;
+      err = e;
+      until = now() + ms;
+    },
+  };
+}

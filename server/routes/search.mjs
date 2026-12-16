@@ -1,15 +1,18 @@
 import { readJson, sendError, sendJson } from '../http.mjs';
 import { validateTripRequest } from '../agent/schema.mjs';
-import { createRegistry, loadAdapters, searchAll } from '../search/registry.mjs';
+import { createRegistry, loadAdapters, loadFallback, searchWithFallback } from '../search/registry.mjs';
 
 /**
- * POST /api/search  body {request} -> {offers, errors}
- * @param {{adapters?: import('../search/SearchAdapter.mjs').SearchAdapter[]}} [deps]
+ * POST /api/search body {request} -> {offers, errors, fallback}
+ * @param {{adapters?: import('../search/SearchAdapter.mjs').SearchAdapter[], fallback?: import('../search/SearchAdapter.mjs').SearchAdapter|null}} [deps]
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, url: URL) => Promise<boolean>}
  */
 export function createSearchRoutes(deps) {
   let registry = null;
   const getRegistry = () => (registry ??= createRegistry(deps?.adapters ?? loadAdapters(process.env)));
+
+  let fallback;
+  const getFallback = () => (fallback ??= deps?.fallback === undefined ? loadFallback(process.env) : deps.fallback);
 
   return async (req, res, url) => {
     if (url.pathname !== '/api/search') return false;
@@ -29,7 +32,7 @@ export function createSearchRoutes(deps) {
       return true;
     }
     try {
-      sendJson(res, 200, await searchAll(getRegistry(), body.request, { log: (m) => console.warn(m) }));
+      sendJson(res, 200, await searchWithFallback(getRegistry(), body.request, { fallback: getFallback(), log: (m) => console.warn(m) }));
     } catch (e) {
       sendError(res, 500, 'search_failed', e?.message || 'Search failed.');
     }
