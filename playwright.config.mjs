@@ -11,6 +11,7 @@ export default defineConfig({
     env: {
       PORT: '4180',
       TRAVEL_AGENT_RUNTIME: 'fake',
+      TRAVEL_FACTS_GROUNDING: 'off',
       TRAVEL_GEOCODER: 'fixture',
       TRAVEL_PROVIDERS: 'fixture',
       TRAVEL_FALLBACK: 'none',

@@ -35,9 +35,10 @@ async function call(url, init) {
   return body;
 }
 
-/** @param {string} url @param {unknown} payload */
-function post(url, payload) {
+/** @param {string} url @param {unknown} payload @param {RequestInit} [init] */
+function post(url, payload, init = {}) {
   return call(url, {
+    ...init,
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
@@ -49,6 +50,11 @@ export const search = (request) => post('/api/search', { request });
 export const geocode = (q) => call('/api/geocode?q=' + encodeURIComponent(q));
 export const prepareBooking = (trip) => post('/api/booking/prepare', { trip });
 export const confirmBooking = (token) => post('/api/booking/confirm', { confirmToken: token });
+
+/** AI-written historical facts for a destination. */
+export async function destinationFacts({ destination, startDate }, { signal } = {}) {
+  return post('/api/destination-facts', { destination, startDate }, { signal });
+}
 
 /** Photo metadata for a destination, or null when none exists. */
 export async function destinationPhoto(name) {

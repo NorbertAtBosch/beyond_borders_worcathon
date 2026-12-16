@@ -30,7 +30,7 @@ Out of scope (prototype; roadmap unless stated):
 - TC-4 Maps and geocoding use free, key-less services: Leaflet with OpenStreetMap tiles for display, Nominatim (or Photon) for place search and geocoding. Respect the Nominatim usage policy (max 1 request/second, proper User-Agent, no bulk use), cache geocoding results locally, and show the required OpenStreetMap attribution in the map UI. Fuzzy phrases such as "near the harbor" are first resolved by the agent to a place name or bounding area, then passed to the geocoder.
 - TC-5 Bookings are simulated (see 5.4). Nothing is ever purchased.
 - TC-6 Provider access is behind an adapter interface (search, quote, book) so real booking adapters can replace the simulated one later and fixture/fake providers can be used in tests.
-- TC-7 Trip data is stored locally only (SQLite or a JSON file on the user's machine). No accounts, telemetry or cloud sync. The only network traffic is the Claude CLI, the provider sites, Wikidata (to look up a destination's Tripadvisor id), and OpenStreetMap tiles/geocoding, and Wikipedia and Wikimedia Commons (destination photos, fetched by the local server and cached locally). Exception: optional voice input uses the browser's built-in speech recognition. In Chromium-based browsers (Chrome, Edge) the audio is sent to the browser vendor's speech service. The app shows a one-time notice before first use, and typed input stays fully local.
+- TC-7 Trip data is stored locally only (SQLite or a JSON file on the user's machine). No accounts, telemetry or cloud sync. The only network traffic is the Claude CLI, the provider sites, Wikidata (to look up a destination's Tripadvisor id), and OpenStreetMap tiles/geocoding, and Wikipedia and Wikimedia Commons (destination photos, fetched by the local server and cached locally), and Wikipedia (optional grounding for destination facts, via the local server). Exception: optional voice input uses the browser's built-in speech recognition. In Chromium-based browsers (Chrome, Edge) the audio is sent to the browser vendor's speech service. The app shows a one-time notice before first use, and typed input stays fully local.
 
 ## 4. User Flow
 1. The user types a travel request.
@@ -71,6 +71,10 @@ Out of scope (prototype; roadmap unless stated):
 - FR-19 Trips show a representative, openly licensed photo of the destination (Wikipedia/Wikimedia Commons) with author, licence and source shown; the illustrated art is the fallback.
 - FR-20 The user can speak the travel request (and free-text answers) instead of typing, via a microphone button in the composer. Interim words show while speaking; a second click or Escape stops; the language follows the browser; an optional setting sends automatically after speech ends. The button is hidden when the browser has no speech recognition and disabled with a reason when microphone permission is denied.
 
+### 5.6 Notifications
+- FR-21 An in-app notification centre (bell, unread count, list, mark read, clear) stored locally.
+- FR-22 After a simulated booking, a 'Trip booked' notification is created immediately with destination, dates and SIM- reference, and is enriched with 3–5 AI-written historical facts about the destination, labelled as AI-written; failure to get facts never affects the booking.
+
 ## 6. Non-Functional Requirements
 - NFR-1 No credentials, API keys or personal data are committed to the repo. Secrets live in local environment config.
 - NFR-2 Setup on a clean Windows machine takes at most 10 minutes with documented prerequisites (Node, Playwright browsers, Claude CLI).
@@ -94,6 +98,7 @@ Out of scope (prototype; roadmap unless stated):
 - AC-6 Restarting the app keeps the saved trips.
 - AC-7 The app starts on a clean Windows machine by following the README only.
 - AC-8 No Playwright session ever reaches a payment or checkout-submission step.
+- AC-9 Booking a trip shows a notification without delaying or failing the booking.
 
 ## 9. Roadmap (not in prototype)
 real or test-environment booking adapters; payment handling; failure and partial-booking recovery; travel policy; ground transport; accounts and multi-user.

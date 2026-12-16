@@ -37,3 +37,18 @@ export function budgetShare(totals, budget) {
   if (totals[0].currency !== budget.currency) return null;
   return Math.min(100, Math.max(0, Math.round((Number(totals[0].amount) / Number(budget.amount)) * 100)));
 }
+
+/** Relative time such as "5 min ago"; local YYYY-MM-DD past a week; '' when invalid. */
+export function timeAgo(iso, now = Date.now()) {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '';
+  const s = (now - t) / 1000;
+  if (s < 45) return 'just now';
+  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 172800) return 'yesterday';
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} days ago`;
+  const d = new Date(t);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

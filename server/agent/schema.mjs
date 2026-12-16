@@ -87,3 +87,47 @@ export function validateAgentTurn(turn) {
   }
   return { ok: false, errors: ['kind: must be "clarify" or "ready"'] };
 }
+
+/**
+ * Validate a destination-facts request body. Unknown keys are ignored.
+ * @param {unknown} body
+ * @returns {{ok:true,value:{destination:string,startDate:string|null}}|{ok:false,errors:string[]}}
+ */
+export function validateFactsRequest(body) {
+  if (!isObj(body)) return { ok: false, errors: ['request: must be an object'] };
+  const errors = [];
+  const destination = typeof body.destination === 'string' ? body.destination.trim() : '';
+  if (destination === '' || destination.length > 100) errors.push('destination: must be 1-100 characters');
+  let startDate = null;
+  if (body.startDate !== undefined && body.startDate !== null) {
+    if (isRealDate(body.startDate)) startDate = body.startDate;
+    else errors.push('startDate: must be a real date YYYY-MM-DD');
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, value: { destination, startDate } };
+}
+
+/**
+ * Validate the model's destination-facts reply.
+ * @param {unknown} v
+ * @returns {{ok:true,value:{facts:string[]}}|{ok:false,errors:string[]}}
+ */
+export function validateDestinationFacts(v) {
+  if (!isObj(v)) return { ok: false, errors: ['facts: reply must be an object'] };
+  if (!Array.isArray(v.facts) || v.facts.length < 3 || v.facts.length > 5) {
+    return { ok: false, errors: ['facts: must be an array of 3-5 items'] };
+  }
+  const errors = [];
+  const facts = [];
+  const seen = new Set();
+  v.facts.forEach((item, i) => {
+    const t = typeof item === 'string' ? item.trim() : '';
+    if (t.length < 10 || t.length > 220) return errors.push(`facts[${i}]: must be 10-220 characters`);
+    if (/[\r\n]/.test(t)) return errors.push(`facts[${i}]: must be a single line`);
+    if (/https?:\/\/|</i.test(t)) return errors.push(`facts[${i}]: must not contain links or markup`);
+    const key = t.toLowerCase();
+    if (seen.has(key)) return errors.push(`facts[${i}]: duplicates an earlier fact`);
+    seen.add(key);
+    facts.push(t);
+  });
+  return errors.length ? { ok: false, errors } : { ok: true, value: { facts } };
+}

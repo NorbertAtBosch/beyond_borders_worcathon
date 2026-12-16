@@ -36,7 +36,10 @@ function failEnv(fields, stderr = '') {
   process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', ...fields }));
   process.exit(1);
 }
+const goodFacts = ['Lisbon has been inhabited for well over two thousand years.', 'Lisbon was an important trading port for many centuries.', 'A major earthquake in 1755 reshaped much of Lisbon.'];
 if (mode === 'hang') setInterval(() => {}, 1000);
+else if (mode === 'facts') out(JSON.stringify({ facts: goodFacts }));
+else if (mode === 'facts_bad') out(JSON.stringify({ facts: ['too short'] }));
 else if (mode === 'fail') { process.stderr.write('boom'); process.exit(3); }
 else if (mode === 'proxy') failEnv({ api_error: 'connection_failed', api_error_status: null, result: "API Error: Couldn't connect through your proxy (ERR_PROXY_TUNNEL) — the proxy refused the tunnel" });
 else if (mode === 'nologin') failEnv({ api_error: 'no_credential', api_error_status: null, result: 'Not logged in · Please run /login' });

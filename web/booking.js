@@ -3,6 +3,7 @@ import { confirmDialog } from './components/confirmDialog.js';
 import { el as h, svg } from './dom.js';
 import { icon } from './components/icons.js';
 import { KIND_LABEL } from './components/offerView.js';
+import { notifyTripBooked } from './notifyBooking.js';
 import { formatMoney, formatTotals, sumByCurrency, budgetShare } from './format.js';
 
 const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
@@ -60,6 +61,7 @@ export function mountBasket(el, { request, onChange }) {
           booking: { reference: booking.reference, createdAt: booking.createdAt, totals: booking.totals },
         });
         saved = true;
+        notifyTripBooked({ request, booking });
       } catch (e) {
         error = e?.message || 'The booking was made but the trip could not be saved.';
       }

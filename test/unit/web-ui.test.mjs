@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { formatMoney, sumByCurrency, formatTotals, pinLabel, budgetShare } from '../../web/format.js';
+import { formatMoney, sumByCurrency, formatTotals, pinLabel, budgetShare, timeAgo } from '../../web/format.js';
 import { citySlug, cityArtSrc, offerArtSvg, nextArtId } from '../../web/components/art.js';
 import { icon } from '../../web/components/icons.js';
 import { groupByKind, offerMeta, flightTimes, searchPhase, shouldAutoSearch, KIND_ORDER } from '../../web/components/offerView.js';
@@ -50,7 +50,7 @@ test('citySlug / cityArtSrc', () => {
 });
 
 test('icons and art are constant, aria-hidden SVG', () => {
-  const names = ['plane', 'bed', 'ticket', 'x', 'check', 'send', 'moon', 'sun', 'star', 'arrow-left', 'map', 'list', 'trash', 'mic'];
+  const names = ['plane', 'bed', 'ticket', 'x', 'check', 'send', 'moon', 'sun', 'star', 'arrow-left', 'map', 'list', 'trash', 'mic', 'bell'];
   for (const n of names) {
     const s = icon(n);
     assert.match(s, /^<svg class="ico" /);
@@ -182,4 +182,32 @@ test('photoCreditOf requires author, licence and https sourceUrl; drops non-http
   assert.equal(photoCreditOf({ ...ok, licence: undefined }), null);
   assert.equal(photoCreditOf({ ...ok, sourceUrl: 'http://s' }), null);
   assert.equal(photoCreditOf(null), null);
+});
+
+test('timeAgo buckets: just now, min, h, yesterday, days, date; invalid gives \'\'', () => {
+  const now = Date.parse('2026-06-15T12:00:00Z');
+  const ago = (ms) => timeAgo(new Date(now - ms).toISOString(), now);
+  assert.equal(ago(10 * 1000), 'just now');
+  assert.equal(ago(-60 * 1000), 'just now');
+  assert.equal(ago(5 * 60 * 1000), '5 min ago');
+  assert.equal(ago(59.7 * 60 * 1000), '59 min ago');
+  assert.equal(ago(3 * 3600 * 1000), '3 h ago');
+  assert.equal(ago(30 * 3600 * 1000), 'yesterday');
+  assert.equal(ago(3 * 86400 * 1000), '3 days ago');
+  assert.match(ago(10 * 86400 * 1000), /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(timeAgo('nope', now), '');
+});
+
+test('bell icon exists', () => {
+  assert.match(icon('bell'), /^<svg class="ico" /);
+});
+
+test('index.html has [data-notifications] inside .appbar-end and links css/notifications.css', () => {
+  const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  const end = html.match(/<div class="appbar-end">([\s\S]*?)<\/header>/)[1];
+  assert.match(end, /<div class="notif" data-notifications><\/div>/);
+  assert.ok(end.indexOf('tag--sim') < end.indexOf('data-notifications'));
+  assert.ok(end.indexOf('data-notifications') < end.indexOf('data-theme-toggle'));
+  assert.match(html, /<link rel="stylesheet" href="css\/notifications\.css">/);
+  assert.match(html, /<main id="view"><\/main>/);
 });

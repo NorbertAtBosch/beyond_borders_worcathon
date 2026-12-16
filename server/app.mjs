@@ -8,6 +8,7 @@ import { createSearchRoutes } from './routes/search.mjs';
 import { createGeocodeRoutes } from './routes/geocode.mjs';
 import { createPhotoRoutes } from './routes/photos.mjs';
 import { createBookingRoutes } from './routes/booking.mjs';
+import { createFactsRoutes } from './routes/facts.mjs';
 import { providerIds } from './search/registry.mjs';
 import { termsExceptions } from './search/real/termsGate.mjs';
 
@@ -110,16 +111,17 @@ export function startServer(port, deps) {
 
 /**
  * Build the HTTP server (not yet listening).
- * @param {{agentRuntime?: any, adapters?: any, fallback?: any, geocoder?: any, bookingService?: any, photoService?: any}} [deps]
+ * @param {{agentRuntime?: any, adapters?: any, fallback?: any, geocoder?: any, bookingService?: any, photoService?: any, factsRuntime?: any, factsGrounding?: any}} [deps]
  * @returns {http.Server}
  */
-export function createApp({ agentRuntime, adapters, fallback, geocoder, bookingService, photoService } = {}) {
+export function createApp({ agentRuntime, adapters, fallback, geocoder, bookingService, photoService, factsRuntime, factsGrounding } = {}) {
   const routes = [
     createAgentRoutes({ agentRuntime }),
     createSearchRoutes({ adapters, fallback }),
     createGeocodeRoutes({ geocoder }),
     createPhotoRoutes({ photoService }),
     createBookingRoutes({ bookingService }),
+    createFactsRoutes({ factsRuntime, factsGrounding }),
   ];
 
   return http.createServer(async (req, res) => {
