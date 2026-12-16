@@ -241,3 +241,34 @@ test('displayBody strips the legacy simulated suffix', () => {
   assert.equal(displayBody('Lisbon · 2026-05-01 · BB-ABC123'), 'Lisbon · 2026-05-01 · BB-ABC123');
   assert.equal(displayBody(undefined), '');
 });
+
+test('cityTile shows the name, is aria-hidden and has a stable per-name hue', async () => {
+  const fake = () => {
+    const e = {
+      children: [], attributes: {}, dataset: {}, className: '',
+      append(...k) { this.children.push(...k); },
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      get textContent() { return this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); },
+    };
+    return e;
+  };
+  const saved = globalThis.document;
+  globalThis.document = { createElement: fake };
+  try {
+    const { cityTile } = await import('../../web/components/destinationPhoto.js');
+    const hue = (t) => Number(/--tile-hue:(\d+)/.exec(t.attributes.style)[1]);
+    const a = cityTile('  Atlantis ');
+    assert.equal(a.dataset.testid, 'city-tile');
+    assert.equal(a.attributes['aria-hidden'], 'true');
+    assert.equal(a.children[0].className, 'city-tile__name');
+    assert.equal(a.textContent, 'Atlantis');
+    const expected = [...'atlantis'].reduce((s, c) => s + c.charCodeAt(0), 0) * 37 % 360;
+    assert.equal(hue(a), expected);
+    assert.equal(hue(cityTile('ATLANTIS')), expected);
+    assert.notEqual(hue(cityTile('El Dorado')), expected);
+    assert.equal(cityTile('   ').textContent, 'Your trip');
+    assert.doesNotMatch(a.textContent, /\bAI\b/);
+  } finally {
+    globalThis.document = saved;
+  }
+});

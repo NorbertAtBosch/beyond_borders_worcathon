@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createOutboundFetch, OutboundError } from '../net/outboundFetch.mjs';
 
-export const PHOTO_HOSTS = ['en.wikipedia.org', 'commons.wikimedia.org', 'upload.wikimedia.org'];
+export const PHOTO_HOSTS = ['en.wikipedia.org', 'commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org'];
 export const FREE_LICENCE_RE = /^(cc0|public domain|pd\b|cc by(-sa)?( \d(\.\d)?)?)/i;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -39,7 +39,7 @@ const TYPES = {
 };
 
 /** Detect the image type from magic bytes; null when not JPEG/PNG/WebP. */
-function sniff(buf) {
+export function sniffImage(buf) {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
   if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
   if (buf.length >= 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';
@@ -70,7 +70,7 @@ function cleanAuthor(html) {
 }
 
 /** Turn one imageinfo page into a candidate, or null when it fails the checks. */
-function candidateOf(page) {
+export function commonsCandidate(page) {
   const info = page?.imageinfo?.[0];
   if (!info || !IMAGE_TYPES.includes(info.mime) || !info.thumburl) return null;
   const meta = info.extmetadata ?? {};
@@ -93,7 +93,7 @@ function candidateOf(page) {
 
 /**
  * Wikipedia + Commons photo lookup with a disk cache.
- * @param {{ fetcher?: { get: Function, getJson: Function }, cacheDir?: string, minIntervalMs?: number, maxImageBytes?: number, negativeTtlMs?: number, now?: () => number }} [opts]
+ * @param {{ fetcher?: { get: Function, getJson: Function }, cacheDir?: string, minIntervalMs?: number, maxImageBytes?: number, negativeTtlMs?: number, transientMissTtlMs?: number, now?: () => number }} [opts]
  * @returns {{ lookup: (name: string) => Promise<PhotoMeta|null>, readImage: (key: string) => Promise<{contentType: string, body: Buffer}|null> }}
  */
 export function createWikimediaPhotoService({
@@ -102,6 +102,7 @@ export function createWikimediaPhotoService({
   minIntervalMs = 250,
   maxImageBytes = 5_000_000,
   negativeTtlMs = 86_400_000,
+  transientMissTtlMs = 600_000,
   now = Date.now,
 } = {}) {
   const indexFile = path.join(cacheDir, 'index.json');
@@ -179,7 +180,7 @@ export function createWikimediaPhotoService({
     const info = await getJson(
       `https://commons.wikimedia.org/w/api.php?action=query&format=json&titles=${encodeURIComponent(`File:${file}`)}&${IMAGEINFO}`,
     );
-    const cand = candidateOf(firstPage(info));
+    const cand = commonsCandidate(firstPage(info));
     return cand ? { ...cand, title: collapse(summary.title) || title.replace(/_/g, ' ') } : null;
   }
 
@@ -189,7 +190,7 @@ export function createWikimediaPhotoService({
     );
     const pages = Object.values(json?.query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     for (const page of pages) {
-      const cand = candidateOf(page);
+      const cand = commonsCandidate(page);
       if (cand && cand.origWidth >= 800 && cand.origWidth >= cand.origHeight) return { ...cand, title };
     }
     return null;
@@ -203,17 +204,18 @@ export function createWikimediaPhotoService({
       );
     } catch (err) {
       if (err instanceof OutboundError) {
-        if (err.code === 'too_large' || err.code === 'bad_content_type') return null;
+        if (err.code === 'too_large') return null;
+        if (err.code === 'bad_content_type') return { transient: true };
         throw new PhotoUnavailableError(`photo download failed: ${err.code}`, { cause: err });
       }
       throw err;
     }
-    const ext = sniff(res.body);
-    return ext ? { ext, body: res.body } : null;
+    const ext = sniffImage(res.body);
+    return ext ? { ext, body: res.body } : { transient: true };
   }
 
-  async function recordMiss(key) {
-    loadIndex()[key] = { miss: true, at: now() };
+  async function recordMiss(key, ttl = negativeTtlMs) {
+    loadIndex()[key] = { miss: true, at: now(), ttl };
     await persistIndex();
     return null;
   }
@@ -227,6 +229,7 @@ export function createWikimediaPhotoService({
     if (!cand) return recordMiss(key);
     const img = await download(cand);
     if (!img) return recordMiss(key);
+    if (img.transient) return recordMiss(key, transientMissTtlMs);
     /** @type {PhotoMeta} */
     const meta = {
       key,
@@ -261,7 +264,7 @@ export function createWikimediaPhotoService({
       const key = photoKey(name);
       const hit = Object.hasOwn(loadIndex(), key) ? index[key] : null;
       if (hit?.meta && existsSync(imagePath(key, hit.meta.ext))) return Promise.resolve(hit.meta);
-      if (hit?.miss && now() - hit.at < negativeTtlMs) return Promise.resolve(null);
+      if (hit?.miss && now() - hit.at < (hit.ttl ?? negativeTtlMs)) return Promise.resolve(null);
       let p = inflight.get(key);
       if (!p) {
         p = fetchPhoto(key, name).finally(() => inflight.delete(key));

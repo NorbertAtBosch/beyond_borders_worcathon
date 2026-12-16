@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { HOST, startServer } from './app.mjs';
 import { loadAdapters, loadFallback, providerIds } from './search/registry.mjs';
 import { termsExceptions } from './search/real/termsGate.mjs';
-import { resolveProxyConfig, describeProxy, PROXY_ENV_VAR } from './net/proxy.mjs';
+import { resolveProxyConfig, describeProxy } from './net/proxy.mjs';
 
 const PORT = Number(process.env.PORT) || 4173;
 
@@ -20,11 +20,11 @@ if (configured.has('nuitee') && !process.env.NUITEE_API_KEY?.trim()) {
   console.warn('[providers] nuitee: NUITEE_API_KEY is not set; searches will use sample data');
 }
 
-const proxy = resolveProxyConfig(process.env);
+const proxy = resolveProxyConfig(process.env, { inheritEnv: true });
 if (proxy.warning) console.warn(`[proxy] ${proxy.warning}`);
-else if (process.env[PROXY_ENV_VAR]?.trim()) console.log(describeProxy(proxy));
+if (proxy.url) console.log(describeProxy(proxy));
 if (proxy.url) {
-  import('undici').catch(() => console.warn('[proxy] undici is not installed; run npm install (geocoder and photos cannot use APP_PROXY_URL)'));
+  import('undici').catch(() => console.warn('[proxy] undici is not installed; run npm install (geocoder and photos cannot use the configured proxy)'));
 }
 
 await startServer(PORT, { adapters, fallback });

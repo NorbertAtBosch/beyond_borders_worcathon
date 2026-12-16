@@ -40,7 +40,7 @@ export function createOutboundFetch({
   timeoutMs = 10000,
   maxBytes = 2_000_000,
   maxRedirects = 3,
-  proxy = resolveProxyConfig(process.env),
+  proxy = resolveProxyConfig(process.env, { inheritEnv: true }),
   fetchImpl,
 } = {}) {
   if (!Array.isArray(allowHosts) || allowHosts.length === 0) {
@@ -52,8 +52,11 @@ export function createOutboundFetch({
   /** undici fetch + ProxyAgent, imported lazily and memoised. */
   function getProxied() {
     proxied ??= (async () => {
-      const { fetch: doFetch, ProxyAgent } = await import('undici');
-      return { doFetch, dispatcher: new ProxyAgent(proxy.url) };
+      const { fetch: doFetch, ProxyAgent, EnvHttpProxyAgent } = await import('undici');
+      const dispatcher = proxy.source === 'env'
+        ? new EnvHttpProxyAgent({ httpProxy: proxy.url, httpsProxy: proxy.url, noProxy: proxy.noProxy ?? '' })
+        : new ProxyAgent(proxy.url);
+      return { doFetch, dispatcher };
     })().catch((err) => {
       proxied = null;
       throw err;

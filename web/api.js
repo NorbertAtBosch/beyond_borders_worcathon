@@ -65,3 +65,13 @@ export async function destinationPhoto(name) {
     throw e;
   }
 }
+
+/** Hero and landmark photo metadata for a destination, or null when none exists. */
+export async function destinationPhotos(name) {
+  try {
+    return await call('/api/destination-photos?name=' + encodeURIComponent(name));
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'not_found') return null;
+    throw e;
+  }
+}

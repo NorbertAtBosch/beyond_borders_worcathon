@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createWikimediaPhotoService, photoKey } from './wikimedia.mjs';
+import { createBundledPhotoService } from './bundledPhotos.mjs';
+import { createCompositePhotoService } from './compositePhotos.mjs';
 
 const DIR = new URL('../../fixtures/photos/', import.meta.url);
 const KEY_RE = /^[a-f0-9]{16}$/;
@@ -18,6 +20,7 @@ export function createFixturePhotoService() {
     });
   }
   return {
+    landmarks: async () => [],
     async lookup(name) {
       return byKey.get(photoKey(normalize(name)))?.meta ?? null;
     },
@@ -36,12 +39,14 @@ export function createFixturePhotoService() {
 
 /** Photo source that never has a photo. */
 export function createOffPhotoService() {
-  return { lookup: async () => null, readImage: async () => null };
+  return { lookup: async () => null, landmarks: async () => [], readImage: async () => null };
 }
 
-/** Pick the photo source from TRAVEL_PHOTOS (fixture | off | anything else = Wikimedia). */
-export function createDefaultPhotoService(env = process.env) {
+/** Pick the photo source from TRAVEL_PHOTOS (fixture | off | bundled | anything else = bundled, then Wikimedia). */
+export function createDefaultPhotoService(env = process.env, { bundledDir } = {}) {
   if (env.TRAVEL_PHOTOS === 'fixture') return createFixturePhotoService();
   if (env.TRAVEL_PHOTOS === 'off') return createOffPhotoService();
-  return createWikimediaPhotoService();
+  const bundled = createBundledPhotoService({ dir: bundledDir });
+  if (env.TRAVEL_PHOTOS === 'bundled') return bundled;
+  return createCompositePhotoService({ bundled, live: createWikimediaPhotoService() });
 }

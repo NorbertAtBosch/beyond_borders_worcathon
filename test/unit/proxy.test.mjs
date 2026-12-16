@@ -113,3 +113,60 @@ test('describeProxy/warning never contain password', () => {
   assert.match(describeProxy(resolveProxyConfig({})), /not set; inheriting/);
   assert.ok(isLoopbackHost('[::1]') && isLoopbackHost('localhost') && !isLoopbackHost('example.com'));
 });
+
+test('inherited HTTPS_PROXY is ignored without the inheritEnv option', () => {
+  const c = resolveProxyConfig({ HTTPS_PROXY: 'http://corp:3128' });
+  assert.equal(c.url, null);
+  assert.equal(c.source, 'inherited');
+});
+
+test('inheritEnv falls back to HTTPS_PROXY then HTTP_PROXY, either case', () => {
+  const opt = { inheritEnv: true };
+  const table = [
+    [{ HTTPS_PROXY: 'http://a:1', HTTP_PROXY: 'http://b:2' }, 'http://a:1'],
+    [{ https_proxy: 'http://a:1', http_proxy: 'http://b:2' }, 'http://a:1'],
+    [{ HTTPS_PROXY: '  ', HTTP_PROXY: 'http://b:2' }, 'http://b:2'],
+    [{ http_proxy: 'b:2' }, 'http://b:2'],
+  ];
+  for (const [env, url] of table) {
+    const c = resolveProxyConfig(env, opt);
+    assert.equal(c.url, url);
+    assert.equal(c.source, 'env');
+    assert.equal(c.noProxy, null);
+  }
+  assert.equal(resolveProxyConfig({ HTTPS_PROXY: 'a:1', NO_PROXY: 'x.test', no_proxy: 'y' }, opt).noProxy, 'x.test');
+  assert.equal(resolveProxyConfig({ HTTPS_PROXY: 'a:1', no_proxy: 'y.test' }, opt).noProxy, 'y.test');
+  assert.equal(resolveProxyConfig({}, opt).source, 'inherited');
+});
+
+test('APP_PROXY_URL wins over HTTPS_PROXY with inheritEnv', () => {
+  const c = resolveProxyConfig({ APP_PROXY_URL: 'localhost:3128', HTTPS_PROXY: 'http://corp:1' }, { inheritEnv: true });
+  assert.equal(c.source, 'app');
+  assert.equal(c.url, 'http://localhost:3128');
+});
+
+test('invalid APP_PROXY_URL keeps its warning, then env is tried', () => {
+  const c = resolveProxyConfig({ APP_PROXY_URL: 'ftp://h:1', HTTPS_PROXY: 'http://corp:1' }, { inheritEnv: true });
+  assert.equal(c.url, 'http://corp:1');
+  assert.equal(c.source, 'env');
+  assert.match(c.warning, /APP_PROXY_URL is invalid/);
+});
+
+test('invalid inherited proxy warns redacted and yields no url', () => {
+  const c = resolveProxyConfig({ HTTPS_PROXY: 'http://alice:s3/cret@h:1' }, { inheritEnv: true });
+  assert.equal(c.url, null);
+  assert.match(c.warning, /^HTTPS_PROXY is invalid \(.+\): "/);
+  assert.ok(!/s3|cret|alice/.test(c.warning));
+});
+
+test('buildChildEnv and browserProxyOptions ignore env-sourced configs', () => {
+  const c = resolveProxyConfig({ HTTPS_PROXY: 'http://corp:1' }, { inheritEnv: true });
+  assert.equal(buildChildEnv({ A: '1' }, c), null);
+  assert.equal(browserProxyOptions(c), undefined);
+});
+
+test('describeProxy names the inherited source and hides credentials', () => {
+  const c = resolveProxyConfig({ HTTPS_PROXY: 'http://alice:s3cret@h:1' }, { inheritEnv: true });
+  const line = describeProxy(c);
+  assert.equal(line, '[proxy] using inherited HTTPS_PROXY http://***@h:1 for photos and facts');
+});

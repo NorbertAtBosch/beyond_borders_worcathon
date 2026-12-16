@@ -1,0 +1,692 @@
+{
+  "amsterdam": {
+    "name": "Amsterdam",
+    "aliases": [],
+    "hero": {
+      "file": "amsterdam/hero.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "Canal houses along the Prinsengracht in Amsterdam",
+      "author": "Kaz Alting",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prinsengracht.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Rijksmuseum",
+        "slug": "rijksmuseum",
+        "file": "amsterdam/rijksmuseum.jpg",
+        "width": 960,
+        "height": 699,
+        "alt": "The brick facade of the Rijksmuseum",
+        "author": "Trougnouf (Benoit Brummer)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_Rijksmuseum_Amsterdam_(DSCF0528).jpg"
+      },
+      {
+        "name": "Prinsengracht",
+        "slug": "prinsengracht",
+        "file": "amsterdam/prinsengracht.jpg",
+        "width": 960,
+        "height": 720,
+        "alt": "Boats and gabled houses on the Prinsengracht canal",
+        "author": "Aforaseem",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prinsengracht_Amsterdam.jpg"
+      },
+      {
+        "name": "Westerkerk",
+        "slug": "westerkerk",
+        "file": "amsterdam/westerkerk.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "A canal in Amsterdam with the Westerkerk tower in the distance",
+        "author": "Hermann Luyken",
+        "licence": "CC0",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:2015.11.25.101649_Prinsengracht_Westerkerk_Amsterdam.jpg"
+      }
+    ]
+  },
+  "athens": {
+    "name": "Athens",
+    "aliases": [
+      "athina",
+      "athen"
+    ],
+    "hero": {
+      "file": "athens/hero.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "The Acropolis above Athens at daybreak",
+      "author": "Andrew Parlette",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Athens_Acropolis_at_Daybreak.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Parthenon",
+        "slug": "parthenon",
+        "file": "athens/parthenon.jpg",
+        "width": 960,
+        "height": 758,
+        "alt": "The Parthenon on the Acropolis",
+        "author": "Eusebius",
+        "licence": "CC BY 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Parthenon_-_facade_ouest.jpg"
+      },
+      {
+        "name": "Odeon of Herodes Atticus",
+        "slug": "odeon-of-herodes-atticus",
+        "file": "athens/odeon-of-herodes-atticus.jpg",
+        "width": 960,
+        "height": 600,
+        "alt": "The stone arches of the Odeon of Herodes Atticus",
+        "author": "Robert Anders from Hamburg, Germany",
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Odeon_of_Herodes_Atticus_(34580450331).jpg"
+      },
+      {
+        "name": "Temple of Olympian Zeus",
+        "slug": "temple-of-olympian-zeus",
+        "file": "athens/temple-of-olympian-zeus.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "Columns of the Temple of Olympian Zeus",
+        "author": "Jean-Pierre Dalbéra from Paris, France",
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:L%27Olympieion_(Ath%C3%A8nes)_(30776483926).jpg"
+      }
+    ]
+  },
+  "barcelona": {
+    "name": "Barcelona",
+    "aliases": [],
+    "hero": {
+      "file": "barcelona/hero.jpg",
+      "width": 1280,
+      "height": 598,
+      "alt": "Barcelona’s skyline and sea seen from above",
+      "author": "M McBey",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Evening_light_over_Barcelona.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Sagrada Família",
+        "slug": "sagrada-familia",
+        "file": "barcelona/sagrada-familia.jpg",
+        "width": 960,
+        "height": 722,
+        "alt": "The towers of the Sagrada Família basilica against the sky",
+        "author": "Alvesgaspar",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg"
+      },
+      {
+        "name": "Park Güell",
+        "slug": "park-guell",
+        "file": "barcelona/park-guell.jpg",
+        "width": 960,
+        "height": 720,
+        "alt": "The gingerbread-style gatehouses of Park Güell above Barcelona",
+        "author": "essetefano",
+        "licence": "CC BY 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Parc_guell_-_panoramio.jpg"
+      },
+      {
+        "name": "Casa Batlló",
+        "slug": "casa-batllo",
+        "file": "barcelona/casa-batllo.jpg",
+        "width": 960,
+        "height": 636,
+        "alt": "Mosaic chimneys on the roof of Casa Batlló",
+        "author": "Jose Ramirez from Barcelona.",
+        "licence": "CC BY-SA 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Casa_Batll%C3%B3_(50257834956).jpg"
+      }
+    ]
+  },
+  "berlin": {
+    "name": "Berlin",
+    "aliases": [],
+    "hero": {
+      "file": "berlin/hero.jpg",
+      "width": 1280,
+      "height": 746,
+      "alt": "Berlin’s Museum Island and cathedral dome on the Spree",
+      "author": "File:Museumsinsel Berlin Juli 2021 1 (cropped).jpg: Kasa Fue derivative work: Georgfotoart",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Museumsinsel_Berlin_Juli_2021_1_(cropped)_b.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Brandenburg Gate",
+        "slug": "brandenburg-gate",
+        "file": "berlin/brandenburg-gate.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "The Brandenburg Gate in the evening light",
+        "author": "Thomas Wolf, www.foto-tw.de",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_abends.jpg"
+      },
+      {
+        "name": "Reichstag",
+        "slug": "reichstag",
+        "file": "berlin/reichstag.jpg",
+        "width": 960,
+        "height": 363,
+        "alt": "The Reichstag building with its glass dome",
+        "author": "Jürgen Matern",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reichstag_building_Berlin_view_from_west_before_sunset.jpg"
+      },
+      {
+        "name": "Berlin Cathedral",
+        "slug": "berlin-cathedral",
+        "file": "berlin/berlin-cathedral.jpg",
+        "width": 960,
+        "height": 672,
+        "alt": "Berlin Cathedral and its green dome",
+        "author": "Ansgar Koreng",
+        "licence": "CC BY 3.0 de",
+        "licenceUrl": "https://creativecommons.org/licenses/by/3.0/de/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:141227_Berliner_Dom.jpg"
+      }
+    ]
+  },
+  "budapest": {
+    "name": "Budapest",
+    "aliases": [],
+    "hero": {
+      "file": "budapest/hero.jpg",
+      "width": 1280,
+      "height": 662,
+      "alt": "The Danube and bridges of Budapest from Gellért Hill",
+      "author": "Visions of Domino",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_from_Gell%C3%A9rt_Hill_to_the_Danube,_Hungary_-_Budapest_(28493220635).jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Hungarian Parliament",
+        "slug": "hungarian-parliament",
+        "file": "budapest/hungarian-parliament.jpg",
+        "width": 960,
+        "height": 538,
+        "alt": "The Hungarian Parliament Building on the Danube",
+        "author": "Kilyann Le Hen",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg"
+      },
+      {
+        "name": "Chain Bridge",
+        "slug": "chain-bridge",
+        "file": "budapest/chain-bridge.jpg",
+        "width": 960,
+        "height": 636,
+        "alt": "The Széchenyi Chain Bridge over the Danube with a grand palace behind",
+        "author": "Laszlo Kulisics",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_L%C3%A1nch%C3%ADd_(Pest-_Buda_els%C5%91_h%C3%ADdja).JPG"
+      },
+      {
+        "name": "Fisherman’s Bastion",
+        "slug": "fishermans-bastion",
+        "file": "budapest/fishermans-bastion.jpg",
+        "width": 960,
+        "height": 643,
+        "alt": "Fisherman’s Bastion with the equestrian statue of St. Stephen",
+        "author": "Adam Harangozó",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Hal%C3%A1szb%C3%A1stya_%C3%A9s_Szent_Istv%C3%A1n_lovasszobra.JPG"
+      }
+    ]
+  },
+  "lisbon": {
+    "name": "Lisbon",
+    "aliases": [
+      "lisboa"
+    ],
+    "hero": {
+      "file": "lisbon/hero.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "Red-tiled rooftops of Alfama sloping down to the Tagus River in Lisbon",
+      "author": "Dale Cruse - 10M views from San Francisco, CA, USA",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alfama_Rooftops_and_Tagus_River_View,_Lisbon_(54733828355).jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Belém Tower",
+        "slug": "belem-tower",
+        "file": "lisbon/belem-tower.jpg",
+        "width": 960,
+        "height": 601,
+        "alt": "A stone turret and shield-lined battlements of the Belém Tower beside the Tagus",
+        "author": "Lark Ascending",
+        "licence": "Public domain",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Portugal,_Lisbon,_Belem_Tower_(52593881361).jpg"
+      },
+      {
+        "name": "Jerónimos Monastery",
+        "slug": "jeronimos-monastery",
+        "file": "lisbon/jeronimos-monastery.jpg",
+        "width": 960,
+        "height": 636,
+        "alt": "Ornate limestone south portal of the Jerónimos Monastery",
+        "author": "NorbertNagel",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jer%C3%B3nimos_Monastery_in_Bel%C3%A9m_-_Lisbon_-_Portugal_-_01.jpg"
+      },
+      {
+        "name": "Praça do Comércio",
+        "slug": "praca-do-comercio",
+        "file": "lisbon/praca-do-comercio.jpg",
+        "width": 960,
+        "height": 397,
+        "alt": "The yellow arcades of Praça do Comércio and the equestrian statue of King José I",
+        "author": "Jakub Hałun",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eastern_part_of_Pra%C3%A7a_do_Com%C3%A9rcio_with_the_statue_of_King_Jos%C3%A9_I,_20250603_1934_8996.jpg"
+      }
+    ]
+  },
+  "london": {
+    "name": "London",
+    "aliases": [],
+    "hero": {
+      "file": "london/hero.jpg",
+      "width": 1280,
+      "height": 720,
+      "alt": "The London skyline along the Thames",
+      "author": "Ilya Grigorik",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:London_Skyline_(125508655).jpeg"
+    },
+    "landmarks": [
+      {
+        "name": "Tower Bridge",
+        "slug": "tower-bridge",
+        "file": "london/tower-bridge.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "Tower Bridge crossing the Thames",
+        "author": "Fuzzypiggy",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_Dawn.jpg"
+      },
+      {
+        "name": "Elizabeth Tower",
+        "slug": "elizabeth-tower",
+        "file": "london/elizabeth-tower.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "Elizabeth Tower, home of Big Ben, against a blue sky",
+        "author": "CAPTAIN RAJU",
+        "licence": "CC0",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Big_Ben_in_2025.13.jpg"
+      },
+      {
+        "name": "Buckingham Palace",
+        "slug": "buckingham-palace",
+        "file": "london/buckingham-palace.jpg",
+        "width": 960,
+        "height": 575,
+        "alt": "The east front of Buckingham Palace",
+        "author": "Julian Herzog (Website)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Buckingham_Palace_London_Morning_2020_01_(cropped).jpg"
+      }
+    ]
+  },
+  "madrid": {
+    "name": "Madrid",
+    "aliases": [],
+    "hero": {
+      "file": "madrid/hero.jpg",
+      "width": 1280,
+      "height": 674,
+      "alt": "Madrid’s skyline seen from above",
+      "author": "Zarateman",
+      "licence": "CC0",
+      "licenceUrl": null,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Madrid_-_Sky_Bar_360%C2%BA_(Hotel_Riu_Plaza_Espa%C3%B1a),_vistas_19.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Royal Palace",
+        "slug": "royal-palace",
+        "file": "madrid/royal-palace.jpg",
+        "width": 960,
+        "height": 726,
+        "alt": "The Royal Palace of Madrid",
+        "author": "Tim Adams",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Palacio_Real_de_Madrid_Julio_2016_(cropped).jpg"
+      },
+      {
+        "name": "Plaza Mayor",
+        "slug": "plaza-mayor",
+        "file": "madrid/plaza-mayor.jpg",
+        "width": 960,
+        "height": 576,
+        "alt": "Plaza Mayor, the arcaded square in Madrid",
+        "author": "Jorge Franganillo",
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Madrid_Plaza_Mayor_(48733706273).jpg"
+      },
+      {
+        "name": "Prado Museum",
+        "slug": "prado-museum",
+        "file": "madrid/prado-museum.jpg",
+        "width": 960,
+        "height": 717,
+        "alt": "The neoclassical Prado Museum",
+        "author": "Emilio J. Rodríguez Posada",
+        "licence": "CC BY-SA 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Museo_del_Prado_2016_(25185969599).jpg"
+      }
+    ]
+  },
+  "paris": {
+    "name": "Paris",
+    "aliases": [],
+    "hero": {
+      "file": "paris/hero.jpg",
+      "width": 1280,
+      "height": 800,
+      "alt": "The Eiffel Tower rising over the rooftops of Paris",
+      "author": "Yann Caradec from Paris, France",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques,_Paris_ao%C3%BBt_2014_(2).jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Eiffel Tower",
+        "slug": "eiffel-tower",
+        "file": "paris/eiffel-tower.jpg",
+        "width": 960,
+        "height": 1777,
+        "alt": "The Eiffel Tower in daylight",
+        "author": "Benh LIEU SONG",
+        "licence": "Public domain",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons.jpg"
+      },
+      {
+        "name": "Notre-Dame",
+        "slug": "notre-dame",
+        "file": "paris/notre-dame.jpg",
+        "width": 960,
+        "height": 634,
+        "alt": "Notre-Dame de Paris seen from the Seine bank",
+        "author": "Ali Sabbagh",
+        "licence": "CC0",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Notre-Dame_de_Paris,_4_October_2017.jpg"
+      },
+      {
+        "name": "Arc de Triomphe",
+        "slug": "arc-de-triomphe",
+        "file": "paris/arc-de-triomphe.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "The Arc de Triomphe at the top of the Champs-Élysées",
+        "author": "Alarzy",
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arc_de_Triomphe_de_l%27%C3%89toile.jpg"
+      }
+    ]
+  },
+  "porto": {
+    "name": "Porto",
+    "aliases": [
+      "oporto"
+    ],
+    "hero": {
+      "file": "porto/hero.jpg",
+      "width": 1280,
+      "height": 638,
+      "alt": "Dom Luís I Bridge spanning the Douro with Porto’s riverside houses",
+      "author": "Diego Delso",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Puente_de_Don_Luis_I,_Oporto,_Portugal,_2019-06-02,_DD_29-31_HDR.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Dom Luís I Bridge",
+        "slug": "dom-luis-i-bridge",
+        "file": "porto/dom-luis-i-bridge.jpg",
+        "width": 960,
+        "height": 592,
+        "alt": "The double-deck iron arch of the Dom Luís I Bridge over the Douro",
+        "author": "Diego Delso",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Puente_Don_Luis_I,_Oporto,_Portugal,_2012-05-09,_DD_13.JPG"
+      },
+      {
+        "name": "Ribeira",
+        "slug": "ribeira",
+        "file": "porto/ribeira.jpg",
+        "width": 960,
+        "height": 720,
+        "alt": "Colourful houses along the Ribeira waterfront in Porto",
+        "author": "Paula Santos",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Porto_Ribeira.jpg"
+      },
+      {
+        "name": "Clérigos Tower",
+        "slug": "clerigos-tower",
+        "file": "porto/clerigos-tower.jpg",
+        "width": 960,
+        "height": 720,
+        "alt": "The granite Clérigos Tower rising above Porto’s rooftops",
+        "author": "António Amen",
+        "licence": "CC BY-SA 3.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vitoria-Igreja_e_Torre_dos_Cl%C3%A9rigos_(1)_(cropped).jpg"
+      }
+    ]
+  },
+  "prague": {
+    "name": "Prague",
+    "aliases": [
+      "praha",
+      "prag"
+    ],
+    "hero": {
+      "file": "prague/hero.jpg",
+      "width": 1280,
+      "height": 761,
+      "alt": "Red roofs and spires of Prague",
+      "author": "Moyan Brenn from Italy",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prague_(6365119737).jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Charles Bridge",
+        "slug": "charles-bridge",
+        "file": "prague/charles-bridge.jpg",
+        "width": 960,
+        "height": 720,
+        "alt": "The statues and towers of Charles Bridge",
+        "author": "Rudolph.A.furtado",
+        "licence": "CC0",
+        "licenceUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%27Charles_Bridge%27_seen_from_the_river_bank.JPG"
+      },
+      {
+        "name": "Prague Castle",
+        "slug": "prague-castle",
+        "file": "prague/prague-castle.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "The Vltava river with Charles Bridge and Prague Castle on the skyline",
+        "author": "Ansgar Koreng from Leipzig, Germany",
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blick_%C3%BCber_die_Moldau_in_Richtung_Prager_Burg_(53122269549).jpg"
+      },
+      {
+        "name": "Old Town Square",
+        "slug": "old-town-square",
+        "file": "prague/old-town-square.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "The Old Town Hall tower on Old Town Square",
+        "author": "Ray Swi-hymn from Sijhih-Taipei, Taiwan",
+        "licence": "CC BY-SA 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:20190204_OldTownSq_3791_(32521632487).jpg"
+      }
+    ]
+  },
+  "rome": {
+    "name": "Rome",
+    "aliases": [
+      "roma"
+    ],
+    "hero": {
+      "file": "rome/hero.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "The Colosseum in Rome under a blue sky",
+      "author": "Anil Öztas",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rom_(IT),_Kolosseum_--_2024_--_0610.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Colosseum",
+        "slug": "colosseum",
+        "file": "rome/colosseum.jpg",
+        "width": 960,
+        "height": 673,
+        "alt": "The arches of the Colosseum in daylight",
+        "author": "FeaturedPics",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"
+      },
+      {
+        "name": "Trevi Fountain",
+        "slug": "trevi-fountain",
+        "file": "rome/trevi-fountain.jpg",
+        "width": 960,
+        "height": 521,
+        "alt": "Sculpted Baroque Trevi Fountain with its basin",
+        "author": "NikonZ7II",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Trevi_Fountain_-_Roma.jpg"
+      },
+      {
+        "name": "St. Peter’s Basilica",
+        "slug": "st-peters-basilica",
+        "file": "rome/st-peters-basilica.jpg",
+        "width": 960,
+        "height": 501,
+        "alt": "St. Peter’s Basilica and its dome in Vatican City",
+        "author": "Alvesgaspar",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Basilica_di_San_Pietro_in_Vaticano_September_2015-1a.jpg"
+      }
+    ]
+  },
+  "vienna": {
+    "name": "Vienna",
+    "aliases": [
+      "wien"
+    ],
+    "hero": {
+      "file": "vienna/hero.jpg",
+      "width": 1280,
+      "height": 703,
+      "alt": "Schönbrunn Palace seen from the Neptune Fountain",
+      "author": "Martin Falbisoner",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Schoenbrunn_Palace_as_seen_from_Neptune_Fountain,_September_2016.jpg"
+    },
+    "landmarks": [
+      {
+        "name": "Schönbrunn Palace",
+        "slug": "schonbrunn-palace",
+        "file": "vienna/schonbrunn-palace.jpg",
+        "width": 960,
+        "height": 640,
+        "alt": "The yellow baroque facade of Schönbrunn Palace and its gardens",
+        "author": "Dietmar Rabich",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wien,_Schloss_Sch%C3%B6nbrunn,_Schlossgarten_--_2018_--_3229.jpg"
+      },
+      {
+        "name": "St. Stephen’s Cathedral",
+        "slug": "st-stephens-cathedral",
+        "file": "vienna/st-stephens-cathedral.jpg",
+        "width": 960,
+        "height": 540,
+        "alt": "The patterned tiled roof of St. Stephen’s Cathedral",
+        "author": "BdelosArcos",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stephansdom_Tiled_Roof.jpg"
+      },
+      {
+        "name": "Belvedere",
+        "slug": "belvedere",
+        "file": "vienna/belvedere.jpg",
+        "width": 960,
+        "height": 423,
+        "alt": "The Upper Belvedere palace reflected in its pond",
+        "author": "Diego Delso",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Palacio_Belvedere,_Viena,_Austria,_2020-02-01,_DD_93-95_HDR.jpg"
+      }
+    ]
+  }
+}
