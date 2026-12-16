@@ -8,12 +8,13 @@ import { formatMoney } from './format.js';
 import { icon } from './components/icons.js';
 import { destinationArt } from './components/destinationPhoto.js';
 import { cityArtSrc, nextArtId, offerArtSvg } from './components/art.js';
-import { KIND_LABEL, KIND_ORDER, flightTimes, groupByKind, offerMeta, searchPhase, shouldAutoSearch } from './components/offerView.js';
+import { flightTimes, groupByKind, offerMeta, searchPhase, shouldAutoSearch } from './components/offerView.js';
+import { createStepper } from './components/stepper.js';
+import { STEPS, STEP_KEYS, initialStep, missingKinds, neighbour, stepForOffer, stepOffers, stepStatus, suggestNext } from './components/stepModel.js';
 import { providerNotices } from './components/providerNotice.js';
 import { getVoice } from './components/voice.js';
 
 const KEY = 'bb.chat.v1';
-const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
 const EXAMPLES = [
   'A long weekend in Lisbon in March for two, starting from Berlin',
   'Three nights in Barcelona in April, just me, starting from London',
@@ -74,6 +75,8 @@ export function mountChat(root) {
   let map = null;
   /** @type {'list'|'map'} */
   let viewMode = 'list';
+  /** Current stepper step; null until results render (not persisted). */
+  let currentStep = null;
   /** The ready turn a search was started for (not persisted). */
   let searchStartedFor = null;
 
@@ -130,6 +133,7 @@ export function mountChat(root) {
     const request = turn.request;
     const r = await search(request);
     results = { request, offers: r.offers || [], errors: r.errors || [], fallback: r.fallback ?? null };
+    currentStep = null;
     persist();
   }
 
@@ -139,6 +143,7 @@ export function mountChat(root) {
     error = '';
     retry = null;
     results = null;
+    currentStep = null;
     try {
       sessionStorage.removeItem(KEY);
     } catch {
@@ -289,6 +294,7 @@ export function mountChat(root) {
   function offerCard(o, ctx) {
     const li = el('li', { className: 'card card--lift offer result-item', testid: 'result-item' });
     li.dataset.offerId = o.id;
+    li.dataset.kind = o.kind;
     const body = el('div', { className: 'offer-body' }, el('h4', { className: 'offer-title' }, o.title));
     const meta = offerMeta(o);
     if (meta) body.append(el('p', { className: 'offer-meta' }, meta));
@@ -323,6 +329,7 @@ export function mountChat(root) {
     add.addEventListener('click', (ev) => {
       ev.stopPropagation();
       ctx.basket().add(o);
+      ctx.suggest?.(o);
     });
     body.append(el('div', { className: 'offer-foot' }, el('span', { className: 'price' }, formatMoney(o.price)), add));
     li.append(body);
@@ -385,37 +392,27 @@ export function mountChat(root) {
       toggle.append(b);
     }
 
-    const tablist = el('div', { className: 'tabs', attrs: { role: 'tablist', 'aria-label': 'Offer kinds' } });
+   const stepLabel = (k) => STEPS.find((x) => x.key === k).label;
+    let items = [];
+    const stepper = createStepper({
+      current: currentStep ?? initialStep(groups),
+      onActivate: (key, opts) => activate(key, opts),
+    });
+    currentStep = currentStep ?? initialStep(groups);
+    mapEl.dataset.step = currentStep;
+
     const scroll = el('div', { className: 'results-scroll' });
-    const tabs = [];
-    KIND_ORDER.forEach((kind, idx) => {
-      const count = groups[kind].length + (kind === 'activity' ? groups.other.length : 0);
-      const tab = el('button', {
-        type: 'button', className: 'tab', id: `tab-${kind}`,
-        attrs: { role: 'tab', 'aria-controls': `panel-${kind}`, 'aria-selected': String(idx === 0), tabindex: idx === 0 ? '0' : '-1' },
-      });
-      tab.append(svg(icon(KIND_ICON[kind], { size: 'sm' })), KIND_LABEL[kind], el('span', { className: 'count' }, String(count)));
-      tabs.push(tab);
-      tablist.append(tab);
-    });
-    const select = (i, focus) => {
-      tabs.forEach((t, j) => {
-        t.setAttribute('aria-selected', String(i === j));
-        t.tabIndex = i === j ? 0 : -1;
-      });
-      if (focus) tabs[i].focus();
-      document.getElementById(`panel-${KIND_ORDER[i]}`)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const panels = new Map();
+    const missingEl = el('div', { className: 'review-missing', testid: 'review-missing' });
+    const renderMissing = () => {
+      missingEl.replaceChildren();
+      for (const k of missingKinds(groups, items)) {
+        const noun = stepLabel(k).toLowerCase();
+        const choose = el('button', { type: 'button', className: 'btn btn--ghost' }, `Choose a ${noun}`);
+        choose.addEventListener('click', () => activate(k, { from: 'nav' }));
+        missingEl.append(el('p', { className: 'fine' }, `No ${noun} chosen yet `, choose));
+      }
     };
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', () => select(i, false));
-      t.addEventListener('keydown', (e) => {
-        const n = tabs.length;
-        const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
-        if (to === undefined) return;
-        e.preventDefault();
-        select(to, true);
-      });
-    });
 
     if (offers.length === 0) {
       scroll.append(el('div', { className: 'panel empty-results' },
@@ -423,25 +420,40 @@ export function mountChat(root) {
         el('h3', { className: 'h-panel' }, 'Nothing matched this trip'),
         el('p', { className: 'meta' }, 'Try other dates, a different budget or another city.')));
     } else {
-      KIND_ORDER.forEach((kind) => {
-        const list = el('ul', { className: 'result-list' });
-        const items = kind === 'activity' ? [...groups.activity, ...groups.other] : groups[kind];
-        for (const o of items) list.append(offerCard(o, ctx));
-        scroll.append(el('section', { id: `panel-${kind}`, className: 'results-panel', attrs: { role: 'tabpanel', 'aria-labelledby': `tab-${kind}` } },
-          el('h3', { className: 'visually-hidden' }, KIND_LABEL[kind]),
-          items.length ? list : el('p', { className: 'fine' }, `No ${KIND_LABEL[kind].toLowerCase()} found for this trip.`)));
-      });
+      for (const step of STEPS) {
+        const key = step.key;
+        const panel = el('section', {
+          id: `step-panel-${key}`, className: 'step-panel',
+          attrs: { 'aria-labelledby': `step-heading-${key}` },
+        }, el('h3', { className: 'h-panel', id: `step-heading-${key}`, attrs: { tabindex: '-1' } }, step.heading));
+        panel.dataset.step = key;
+        panel.hidden = key !== currentStep;
+        if (key === 'review') {
+          panel.append(missingEl, basketEl);
+        } else {
+          const list = stepOffers(groups, key);
+          if (list.length) {
+            const ul = el('ul', { className: 'result-list' });
+            for (const o of list) ul.append(offerCard(o, ctx));
+            panel.append(ul);
+          } else {
+            panel.append(el('p', { className: 'fine' }, `No ${step.label.toLowerCase()} found for this trip. Use Next to continue.`));
+          }
+        }
+        panels.set(key, panel);
+        scroll.append(panel);
+      }
     }
 
     const save = el('button', { type: 'button', className: 'btn btn--secondary', testid: 'save-draft' }, 'Save as draft');
     save.addEventListener('click', () => {
       try {
-        const items = basket.items();
+        const chosen = basket.items();
         saveTrip({
           status: 'draft',
           title: `${request.destination} ${request.startDate}`,
           request,
-          offers: items.length ? items : offers,
+          offers: chosen.length ? chosen : offers,
         });
         msg.textContent = 'Saved as draft.';
       } catch (e) {
@@ -449,22 +461,66 @@ export function mountChat(root) {
       }
     });
 
-    const syncAdded = (items) => {
-      const ids = new Set(items.map((o) => o.id));
+    const back = el('button', { type: 'button', className: 'btn btn--secondary', testid: 'step-back' }, 'Back');
+    const next = el('button', { type: 'button', className: 'btn btn--primary', testid: 'step-next' }, 'Next');
+    const status = el('p', { className: 'visually-hidden', testid: 'step-status', attrs: { role: 'status', 'aria-live': 'polite' } });
+    const stepNav = el('div', { className: 'step-nav' }, back, el('div', { className: 'step-nav-extra' }, save, msg), next, status);
+    back.addEventListener('click', () => activate(neighbour(currentStep, -1), { from: 'nav' }));
+    next.addEventListener('click', () => activate(neighbour(currentStep, 1), { from: 'nav' }));
+
+    function activate(key, { from } = {}) {
+      if (!key) return;
+      currentStep = key;
+      for (const [k, panel] of panels) panel.hidden = k !== key;
+      stepper.setCurrent(key, { focus: from === 'keyboard' });
+      const prev = neighbour(key, -1);
+      const nxt = neighbour(key, 1);
+      back.disabled = !prev || offers.length === 0;
+      next.hidden = !nxt;
+      next.disabled = offers.length === 0;
+      if (nxt) next.textContent = `Next: ${stepLabel(nxt)}`;
+      next.classList.remove('is-suggested');
+      scroll.scrollTop = 0;
+      mapEl.dataset.step = key;
+      if (from === 'nav') panels.get(key)?.querySelector('h3')?.focus();
+      if (from === 'click' && window.matchMedia?.('(max-width: 1024px)').matches) {
+        stepper.el.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }
+    }
+
+    ctx.suggest = (o) => {
+      const nxt = suggestNext(o);
+      if (nxt && currentStep === stepForOffer(o)) {
+        next.classList.add('is-suggested');
+        status.textContent = `${stepLabel(stepForOffer(o))} added. Next: ${stepLabel(nxt)}`;
+      }
+    };
+
+    const onBasketChange = (list) => {
+      items = list;
+      syncAdded(list);
+      stepper.update(Object.fromEntries(STEP_KEYS.map((k) => [k, stepStatus(k, groups, list)])));
+      renderMissing();
+    };
+    const syncAdded = (list) => {
+      const ids = new Set(list.map((o) => o.id));
       for (const li of page.querySelectorAll('.result-item')) {
         const b = li.querySelector('[data-testid="add-to-trip"]');
         if (b) b.dataset.added = String(ids.has(li.dataset.offerId));
       }
     };
-    basket = mountBasket(basketEl, { request, onChange: syncAdded });
+    basket = mountBasket(basketEl, { request, onChange: onBasketChange });
+    onBasketChange(basket.items());
+    activate(currentStep, {});
 
     page.append(
-      el('section', { className: 'results-col' }, head, ...(noticesEl ? [noticesEl] : []), toggle, tablist, scroll),
+      el('section', { className: 'results-col' }, head, ...(noticesEl ? [noticesEl] : []), toggle, stepper.el, scroll, stepNav),
       el('aside', { className: 'map-col' }, mapEl),
-      el('div', { className: 'basket-dock' }, basketEl, el('div', { className: 'basket-extra' }, save, msg)),
     );
 
     ctx.onSelect = (id) => {
+      const offer = offers.find((x) => x.id === id);
+      if (offer && stepForOffer(offer) !== currentStep) activate(stepForOffer(offer), { from: 'map' });
       ctx.select(id);
       page.querySelector(`.result-item[data-offer-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
     };

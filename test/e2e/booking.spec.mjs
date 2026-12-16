@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { addOffer, openReview } from './steps.mjs';
 
 const OFFER_IDS = ['lisbon-fl-1', 'lisbon-ho-1', 'lisbon-ac-1'];
 
@@ -17,8 +18,9 @@ async function fillBasketAndBook(page) {
   await expect(page.getByTestId('summary')).toContainText('Lisbon');
 
   for (const id of OFFER_IDS) {
-    await page.locator(`[data-offer-id="${id}"]`).getByTestId('add-to-trip').click();
+    await addOffer(page, id);
   }
+  await openReview(page);
   await expect(page.getByTestId('basket').locator('li')).toHaveCount(3);
 
   await page.getByTestId('book-button').click();

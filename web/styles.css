@@ -390,18 +390,35 @@ label.choice:has(input:focus-visible) { border-radius: var(--r-pill); }
 .card.is-linked, .card.is-selected { border-color: var(--accent); }
 .offer.is-selected, .offer.is-linked { border: 1px solid transparent; background: var(--grad-surface) padding-box, var(--grad-hairline) border-box; }
 
-/* ---------- Tabs ---------- */
-.tabs { display: flex; gap: var(--s-1); border-bottom: 1px solid var(--border); }
-.tab {
-  display: inline-flex; align-items: center; gap: var(--s-2);
-  padding: var(--s-3) var(--s-4); margin-bottom: -1px;
-  border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-muted);
-  font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-semibold); cursor: pointer; white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+/* ---------- Stepper ---------- */
+.stepper-list { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--border); }
+.stepper-item { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
+.stepper-item + .stepper-item::before {
+  content: ""; position: absolute; left: -50%; right: 50%; top: 22px; height: 2px; background: var(--border);
+  transition: background-color var(--dur-base) var(--ease-out);
 }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.tab .count { font-size: var(--fs-xs); line-height: var(--lh-xs); padding: 0 var(--s-2); border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.tab[aria-selected="true"] .count { background: var(--accent-soft); color: var(--accent-ink); }
+.stepper-item[data-state="done"] + .stepper-item::before,
+.stepper-item[data-state="current"] + .stepper-item::before { background: var(--accent); }
+.step-node {
+  position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; min-height: 44px; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: var(--s-2) var(--s-2) var(--s-3);
+  border: 0; background: none; color: var(--ink-muted); cursor: pointer; text-align: center;
+  font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-semibold);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.step-node:focus-visible { outline: 0; box-shadow: var(--focus-ring); border-radius: var(--r-md); }
+.step-dot {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface-3); color: var(--ink-muted); font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+}
+.stepper-item[data-state="current"] .step-dot { background: var(--grad-accent); color: var(--on-accent); }
+.stepper-item[data-state="done"] .step-dot { background: var(--ok); color: var(--surface); }
+.step-text { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-1) var(--s-2); min-width: 0; max-width: 100%; }
+.step-node[aria-current="step"] .step-label { color: var(--ink); font-weight: var(--fw-semibold); }
+.step-count { font-size: var(--fs-xs); line-height: var(--lh-xs); padding: 0 var(--s-2); border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.step-node[aria-current="step"] .step-count { background: var(--accent-soft); color: var(--accent-ink); }
+.step-choice { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-regular, 400); max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Inputs ---------- */
 .field { display: grid; gap: var(--s-1); }
@@ -528,7 +545,7 @@ body[data-route="trips"] #view { padding: var(--s-8); max-width: 1360px; margin:
   .icon-btn:hover { border-color: var(--border-strong); background: var(--surface-3); }
   .appbar .icon-btn:hover { background: rgba(255,255,255,0.10); }
   .chip:hover { border-color: var(--ink); }
-  .tab:hover { color: var(--ink); }
+  .step-node:hover { color: var(--ink); }
   .card--lift:hover, .card.is-linked { transform: translateY(var(--lift)); box-shadow: var(--shadow-2); }
   .marker .pin:hover { transform: translate(-50%, calc(-100% - 6px)) scale(1.08); }
   .marker .pin--dest:hover { transform: translate(-50%, -50%); }

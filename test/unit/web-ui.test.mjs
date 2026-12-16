@@ -188,6 +188,13 @@ test('chat.js has no search-button and no non-compact summary', () => {
   assert.ok(!src.includes('compact: false'));
 });
 
+test('chat.js renders a stepper, not a tablist', () => {
+  const src = readFileSync(new URL('../../web/chat.js', import.meta.url), 'utf8');
+  assert.ok(!/role:\s*'tablist'/.test(src));
+  assert.ok(!/role:\s*'tab'/.test(src));
+  assert.ok(src.includes("from './components/stepper.js'"));
+});
+
 test('every hero prompt names a distinct "starting from" origin', () => {
   const src = readFileSync(new URL('../../web/chat.js', import.meta.url), 'utf8');
   const block = src.slice(src.indexOf('const EXAMPLES'), src.indexOf('];', src.indexOf('const CITIES')));

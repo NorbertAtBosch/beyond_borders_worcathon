@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { addOffer, openReview } from './steps.mjs';
 
 test('request, clarify, search, map, basket, book, confirm, dashboard', async ({ page }) => {
   await page.route('**/tile.openstreetmap.org/**', (route) => route.abort());
@@ -17,8 +18,9 @@ test('request, clarify, search, map, basket, book, confirm, dashboard', async ({
   await expect(page.getByTestId('map').locator('[data-offer-id]').first()).toBeAttached();
 
   for (const id of ['lisbon-fl-1', 'lisbon-ho-1']) {
-    await page.getByTestId('result-item').and(page.locator(`[data-offer-id="${id}"]`)).getByTestId('add-to-trip').click();
+    await addOffer(page, id);
   }
+  await openReview(page);
   await expect(page.getByTestId('basket').locator('li')).toHaveCount(2);
 
   await page.getByTestId('book-button').click();

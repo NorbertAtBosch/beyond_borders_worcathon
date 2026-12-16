@@ -249,3 +249,17 @@ test('primary actions and app bar use the gradient tokens', () => {
   const bar = all.filter((r) => splitSel(r.sel).some((x) => x === '.appbar' || x.startsWith('.appbar::')));
   assert.ok(bar.length && bar.some((r) => /var\(--grad-appbar\)/.test(r.body)), '.appbar lacks --grad-appbar');
 });
+
+test('stepper styles: hidden panels, current step and reduced motion', () => {
+  const all = Object.values(css).join('\n');
+  const rs = Object.values(css).flatMap((t) => rules(t));
+  const body = (t, sel) => {
+    const i = t.indexOf(`${sel} {`);
+    return i < 0 ? '' : t.slice(i, t.indexOf('}', i));
+  };
+  assert.match(body(css['css/chat.css'], '.step-panel[hidden]'), /display:\s*none/);
+  assert.ok(rs.some((r) => /\[aria-current="step"\]/.test(r.sel)), 'current step rule');
+  const rm = rs.filter((r) => r.ctx.some((c) => /prefers-reduced-motion:\s*reduce/.test(c)));
+  assert.ok(rm.some((r) => /\.stepper-item::before/.test(r.sel)), 'connector transition off under reduced motion');
+  assert.doesNotMatch(all, /\.tabs?(?![\w-])/, 'old tab selectors removed');
+});

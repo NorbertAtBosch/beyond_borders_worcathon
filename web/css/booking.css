@@ -1,11 +1,9 @@
-/* Basket dock under results + map */
-.basket-dock {
-  display: flex; align-items: stretch; gap: var(--s-4); padding: var(--s-3) var(--s-6);
-  background: var(--grad-surface); box-shadow: var(--shadow-2); border-top: 1px solid var(--border); min-width: 0;
-}
-.basket-host { flex: 1 1 auto; min-width: 0; }
-.basket-extra { display: grid; align-content: center; gap: var(--s-1); justify-items: end; flex-shrink: 0; }
 .basket { background: var(--grad-surface); box-shadow: var(--shadow-2); display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-5); }
+.step-panel .basket { display: grid; gap: var(--s-3); }
+.step-panel .bsk-list { flex-direction: column; flex-wrap: nowrap; }
+.step-panel .bsk-end { margin-left: 0; justify-content: space-between; }
+.review-missing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-muted); }
+.review-missing p { margin: 0; }
 .bsk-head { display: flex; align-items: center; gap: var(--s-2); }
 .bsk-list { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: 1 1 240px; min-width: 0; }
 .bsk-line {
@@ -48,21 +46,6 @@
 .confirm-what { display: grid; min-width: 0; }
 .confirm-totals { font-size: var(--fs-xl); line-height: var(--lh-xl); }
 .confirm-actions { display: flex; justify-content: flex-end; gap: var(--s-2); }
-
-@media (max-width: 1024px) {
-  .basket-dock { position: sticky; bottom: 0; z-index: 20; padding-inline: var(--s-5); }
-}
-@media (max-width: 640px) {
-  .basket-dock {
-    flex-direction: column; padding: var(--s-2) var(--s-4); gap: var(--s-2);
-    background: var(--glass-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid var(--glass-border);
-  }
-  .basket-extra { justify-items: start; grid-auto-flow: column; align-items: center; gap: var(--s-3); }
-  .bsk-list { flex-wrap: nowrap; overflow-x: auto; }
-  .bsk-end { margin-left: 0; width: 100%; justify-content: space-between; }
-  .bsk-end .tag--sim { display: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .confirm-dialog[open], .success-ico { animation: none; }

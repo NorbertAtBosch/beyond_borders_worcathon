@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { addOffer, openReview } from './steps.mjs';
 
 const KEY = 'bb.notifications.v1';
 
@@ -21,8 +22,9 @@ async function book(page) {
   await page.getByTestId('send-answers').click();
   await expect(page.getByTestId('result-item').first()).toBeVisible();
   for (const id of ['lisbon-fl-1', 'lisbon-ho-1', 'lisbon-ac-1']) {
-    await page.locator(`[data-offer-id="${id}"]`).getByTestId('add-to-trip').click();
+    await addOffer(page, id);
   }
+  await openReview(page);
   await page.getByTestId('book-button').click();
   await page.getByTestId('confirm-booking').click();
   await expect(page.getByTestId('booking-reference')).toBeVisible();

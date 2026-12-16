@@ -4,6 +4,8 @@
 .marker .pin { position: absolute; left: 0; top: 0; }
 .marker .pin--dest { transform: translate(-50%, -50%); }
 .marker-active .pin--dest, .marker-linked .pin--dest { transform: translate(-50%, -50%); }
+.map[data-step="hotel"] .marker-activity, .map[data-step="activity"] .marker-hotel { opacity: .4; }
+.map .marker-active, .map .marker-linked { opacity: 1; }
 .leaflet-bar a {
   background: transparent; color: var(--ink); border-color: var(--border);
 }
