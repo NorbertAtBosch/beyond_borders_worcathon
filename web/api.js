@@ -49,3 +49,13 @@ export const search = (request) => post('/api/search', { request });
 export const geocode = (q) => call('/api/geocode?q=' + encodeURIComponent(q));
 export const prepareBooking = (trip) => post('/api/booking/prepare', { trip });
 export const confirmBooking = (token) => post('/api/booking/confirm', { confirmToken: token });
+
+/** Photo metadata for a destination, or null when none exists. */
+export async function destinationPhoto(name) {
+  try {
+    return await call('/api/destination-photo?name=' + encodeURIComponent(name));
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'not_found') return null;
+    throw e;
+  }
+}

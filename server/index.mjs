@@ -20,7 +20,7 @@ const proxy = resolveProxyConfig(process.env);
 if (proxy.warning) console.warn(`[proxy] ${proxy.warning}`);
 else if (process.env[PROXY_ENV_VAR]?.trim()) console.log(describeProxy(proxy));
 if (proxy.url) {
-  import('undici').catch(() => console.warn('[proxy] undici is not installed; run npm install (geocoder cannot use APP_PROXY_URL)'));
+  import('undici').catch(() => console.warn('[proxy] undici is not installed; run npm install (geocoder and photos cannot use APP_PROXY_URL)'));
 }
 
 await startServer(PORT, { adapters, fallback });

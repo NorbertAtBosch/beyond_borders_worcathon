@@ -485,3 +485,18 @@ body[data-route="trips"] #view { padding: var(--s-8); max-width: 1360px; margin:
   }
   @media (hover: hover) and (pointer: fine) { .card--lift:hover, .card.is-linked { transform: none; } }
 }
+
+/* Destination photo */
+.dest-photo { position: relative; margin: 0; width: 100%; height: 100%; overflow: hidden; }
+.dest-photo__img, .dest-photo > svg, .dest-photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dest-photo[data-state="loading"] .dest-photo__img { position: absolute; inset: 0; opacity: 0; }
+.dest-photo__skeleton { position: absolute; inset: 0; }
+.photo-credit {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 8px;
+  font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  overflow-wrap: anywhere;
+}
+.photo-credit a { color: inherit; text-decoration: underline; }
+.dest-photo--summary { height: auto; }
+.dest-photo--summary .photo-credit { position: static; }
