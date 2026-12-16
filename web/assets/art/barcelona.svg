@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Barcelona at dusk: Montjuic, the basilica spires, Torre Glories, palms and a sailboat">
+  <defs>
+    <linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B3A6B"/><stop offset=".55" stop-color="#C76B6B"/><stop offset="1" stop-color="#F2B27A"/>
+    </linearGradient>
+    <linearGradient id="bwater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4E6A92"/><stop offset="1" stop-color="#2B3A6B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#bsky)"/>
+  <circle cx="330" cy="244" r="58" fill="#F7D9A0"/>
+  <path d="M0 290C60 240 140 222 220 236C270 246 300 270 340 290Z" fill="#6E6A8E"/>
+  <path d="M340 292C460 280 600 286 800 278V300H340Z" fill="#6E6A8E"/>
+  <g fill="#3F4670">
+    <rect x="0" y="292" width="800" height="108"/>
+    <path d="M452 300V210q0-58 9-86q9 28 9 86v90z"/>
+    <path d="M476 300V196q0-66 9-96q9 30 9 96v104z"/>
+    <path d="M500 300V180q0-80 10-112q10 32 10 112v120z"/>
+    <path d="M526 300V196q0-66 9-96q9 30 9 96v104z"/>
+    <path d="M550 300V210q0-58 9-86q9 28 9 86v90z"/>
+    <rect x="440" y="258" width="140" height="42"/>
+    <path d="M650 300V198q0-50 20-60q20 10 20 60v102z"/>
+    <rect x="20" y="276" width="50" height="20"/><rect x="80" y="284" width="60" height="12"/><rect x="150" y="270" width="36" height="26"/>
+    <rect x="230" y="280" width="70" height="16"/><rect x="600" y="280" width="40" height="16"/><rect x="710" y="272" width="56" height="24"/>
+  </g>
+  <path d="M0 344Q200 330 400 340T800 334V356H0Z" fill="#1B2547"/>
+  <g fill="none" stroke="#1B2547" stroke-linecap="round">
+    <path d="M110 344Q118 300 108 262" stroke-width="5"/>
+    <path d="M108 262Q82 250 64 264M108 262Q92 238 72 236M108 262Q122 236 142 236M108 262Q136 250 152 266M108 262Q106 242 114 226" stroke-width="4"/>
+    <path d="M740 340Q732 300 744 270" stroke-width="5"/>
+    <path d="M744 270Q718 258 700 272M744 270Q728 246 708 244M744 270Q758 244 778 244M744 270Q772 258 788 274" stroke-width="4"/>
+  </g>
+  <rect y="352" width="800" height="48" fill="url(#bwater)"/>
+  <path d="M300 366h60M310 377h40M320 388h20" stroke="#F2B27A" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+  <path d="M560 372h44l-6 8h-32z" fill="#1B2547"/>
+  <path d="M582 370V326l18 44z" fill="#F7D9A0"/>
+  <path d="M578 370V336l-14 34z" fill="#F4EEE4"/>
+</svg>

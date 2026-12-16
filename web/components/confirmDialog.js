@@ -1,3 +1,9 @@
+import { el, svg } from '../dom.js';
+import { icon } from './icons.js';
+import { formatMoney } from '../format.js';
+
+const KIND_ICON = { flight: 'plane', hotel: 'bed', activity: 'ticket' };
+
 /**
  * Show a native confirmation dialog for a prepared simulated booking.
  * @param {{lines:{title:string,kind:string,price:{amount:number,currency:string}}[], totals:{currency:string,amount:number}[]}} summary
@@ -5,39 +11,25 @@
  */
 export function confirmDialog(summary) {
   return new Promise((resolve) => {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'confirm-dialog';
-    dialog.dataset.testid = 'confirm-dialog';
+    const heading = el('h2', { id: 'confirm-title', className: 'h-panel' }, 'Confirm simulated booking');
+    const dialog = el('dialog', { className: 'panel confirm-dialog', testid: 'confirm-dialog', attrs: { 'aria-labelledby': 'confirm-title' } });
 
-    const h = document.createElement('h2');
-    h.textContent = 'Confirm simulated booking';
-    const ul = document.createElement('ul');
+    const ul = el('ul', { className: 'confirm-lines' });
     for (const l of summary.lines) {
-      const li = document.createElement('li');
-      li.textContent = `${l.title} (${l.kind}) – ${l.price.amount.toFixed(2)} ${l.price.currency}`;
-      ul.append(li);
+      const ico = el('span', { className: 'confirm-ico' });
+      ico.append(svg(icon(Object.hasOwn(KIND_ICON, l.kind) ? KIND_ICON[l.kind] : 'ticket')));
+      ul.append(
+        el('li', {}, ico,
+          el('span', { className: 'confirm-what' }, el('span', { className: 'offer-title' }, l.title), el('span', { className: 'offer-meta' }, l.kind)),
+          el('span', { className: 'price' }, formatMoney(l.price))),
+      );
     }
-    const totals = document.createElement('p');
-    totals.className = 'confirm-totals';
-    totals.textContent = 'Total: ' + summary.totals.map((t) => `${t.amount.toFixed(2)} ${t.currency}`).join(' + ');
-    const notice = document.createElement('p');
-    notice.className = 'confirm-notice';
-    notice.textContent = 'This is a simulation. No real booking or payment will be made.';
+    const totals = el('p', { className: 'confirm-totals display' }, 'Total: ' + summary.totals.map(formatMoney).join(' + '));
+    const notice = el('p', { className: 'sim-note confirm-notice' }, 'This is a simulation. No real booking or payment will be made.');
 
-    const actions = document.createElement('div');
-    actions.className = 'confirm-actions';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.textContent = 'Cancel';
-    cancel.dataset.testid = 'cancel-booking';
-    cancel.autofocus = true;
-    const ok = document.createElement('button');
-    ok.type = 'button';
-    ok.textContent = 'Confirm booking';
-    ok.dataset.testid = 'confirm-booking';
-    actions.append(cancel, ok);
-
-    dialog.append(h, ul, totals, notice, actions);
+    const cancel = el('button', { type: 'button', className: 'btn btn--secondary', testid: 'cancel-booking', autofocus: true }, 'Cancel');
+    const ok = el('button', { type: 'button', className: 'btn btn--primary', testid: 'confirm-booking' }, 'Confirm booking');
+    dialog.append(heading, ul, totals, notice, el('div', { className: 'confirm-actions' }, cancel, ok));
 
     let result = false;
     ok.addEventListener('click', () => { result = true; dialog.close(); });
