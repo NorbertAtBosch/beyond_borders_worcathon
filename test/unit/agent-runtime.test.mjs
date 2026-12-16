@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createClaudeRuntime, resolveSpawn, AgentError } from '../../server/agent/runtime.mjs';
+import { createClaudeRuntime, resolveSpawn, AgentError, classifyCliFailure, extractJsonCandidates } from '../../server/agent/runtime.mjs';
 import { createFakeRuntime } from '../../server/agent/fakeRuntime.mjs';
 import { createAgentRoutes } from '../../server/routes/agent.mjs';
 
@@ -69,9 +69,89 @@ test('invalid then valid retries once with the error appended', async () => {
   assert.match(readFileSync(files.stdin, 'utf8'), /previous reply was rejected/);
 });
 
-test('invalid twice -> agent_invalid_output', async () => {
+async function quiet(fn) {
+  const origErr = console.error;
+  console.error = () => {};
+  try { return await fn(); } finally { console.error = origErr; }
+}
+
+test('invalid twice -> agent_invalid_output with detail of the last reply and errors', async () => {
   const { rt } = runtime('invalid');
-  await assert.rejects(rt.turn(conv), { code: 'agent_invalid_output' });
+  await quiet(() => assert.rejects(rt.turn(conv), (e) =>
+    e.code === 'agent_invalid_output' && /nope/.test(e.detail) && /errors:/.test(e.detail)));
+});
+
+test('proxy refusal -> agent_failed reason network, detail carries the CLI result', async () => {
+  const { rt } = runtime('proxy');
+  await assert.rejects(rt.turn(conv), (e) =>
+    e.code === 'agent_failed' && e.reason === 'network' && /ERR_PROXY_TUNNEL/.test(e.detail));
+});
+
+test('not signed in -> reason not_signed_in', async () => {
+  const { rt } = runtime('nologin');
+  await assert.rejects(rt.turn(conv), { code: 'agent_failed', reason: 'not_signed_in' });
+});
+
+test('unknown model -> reason model_unavailable', async () => {
+  const { rt } = runtime('badmodel');
+  await assert.rejects(rt.turn(conv), { code: 'agent_failed', reason: 'model_unavailable' });
+});
+
+test('unsupported flag -> reason cli_incompatible, detail includes stderr', async () => {
+  const { rt } = runtime('badflag');
+  await assert.rejects(rt.turn(conv), (e) =>
+    e.reason === 'cli_incompatible' && /unknown option/.test(e.detail));
+});
+
+test('is_error at exit 0 -> agent_failed reason rate_limited', async () => {
+  const { rt } = runtime('busy0');
+  await assert.rejects(rt.turn(conv), { code: 'agent_failed', reason: 'rate_limited' });
+});
+
+test('classifyCliFailure: table', () => {
+  const env = (o) => JSON.stringify({ is_error: true, ...o });
+  const cases = [
+    [{ stdout: env({ api_error: 'no_credential', result: 'x' }) }, 'not_signed_in'],
+    [{ stdout: env({ api_error_status: 401, result: 'x' }) }, 'not_signed_in'],
+    [{ stdout: env({ api_error: 'connection_failed', result: 'x' }) }, 'network'],
+    [{ stdout: env({ result: 'getaddrinfo ENOTFOUND api' }) }, 'network'],
+    [{ stdout: env({ api_error_status: 404, result: 'x' }) }, 'model_unavailable'],
+    [{ stdout: env({ result: 'x' }), stderr: '[claude-code:unrecognized_model]' }, 'model_unavailable'],
+    [{ stdout: env({ api_error_status: 429, result: 'x' }) }, 'rate_limited'],
+    [{ stdout: env({ result: 'Overloaded, usage limit' }) }, 'rate_limited'],
+    [{ stdout: '', stderr: "error: unknown option '--x'" }, 'cli_incompatible'],
+    [{ stdout: 'not json', stderr: '' }, 'cli_error'],
+    [{ stdout: '', stderr: '' }, 'cli_error'],
+    [{ stdout: env({ api_error: 'connection_failed', result: 'API Error: Proxy authentication required (407)' }) }, 'network'],
+    [{ stdout: env({ api_error: 'connection_failed', result: 'blocked, sign in at https://proxy.corp/login' }) }, 'network'],
+    [{ stdout: env({ result: 'Proxy authentication required' }) }, 'network'],
+    // a JSON-looking turn inside a failure envelope still classifies as a failure
+    [{ stdout: env({ api_error: 'connection_failed', result: '{"kind":"ready"}' }) }, 'network'],
+  ];
+  for (const [input, reason] of cases) {
+    assert.equal(classifyCliFailure({ exitCode: 1, stderr: '', ...input }).reason, reason, JSON.stringify(input));
+  }
+  const big = classifyCliFailure({ exitCode: 1, stdout: 'z'.repeat(5000), stderr: '' });
+  assert.ok(big.detail.length < 700);
+  assert.match(big.detail, /exit=1/);
+});
+
+test('prose with stray braces before the JSON is tolerated', async () => {
+  const { rt, files } = runtime('braces');
+  assert.equal((await rt.turn(conv)).kind, 'ready');
+  assert.equal(readFileSync(files.count, 'utf8'), '1');
+});
+
+test('fenced JSON is tolerated', async () => {
+  const { rt, files } = runtime('fenced');
+  assert.equal((await rt.turn(conv)).kind, 'ready');
+  assert.equal(readFileSync(files.count, 'utf8'), '1');
+});
+
+test('extractJsonCandidates: fenced first, then balanced blocks, in order', () => {
+  const text = 'a {x} b\n```json\n{"kind":"f"}\n```\nthen {"kind":"g","n":{"m":1}} end';
+  assert.deepEqual(extractJsonCandidates(text), ['{"kind":"f"}', '{x}', '{"kind":"g","n":{"m":1}}']);
+  assert.deepEqual(extractJsonCandidates('none'), []);
 });
 
 test('non-zero exit -> agent_failed', async () => {
@@ -123,4 +203,47 @@ test('route: validation and error mapping', async () => {
   assert.equal(res.body.error, 'claude_missing');
   assert.match(res.body.message, /Claude CLI was not found/);
   assert.equal(await handler({ method: 'GET' }, fakeRes(), new URL('http://x/other')), false);
+});
+
+async function callRoute(err) {
+  const handler = createAgentRoutes({ agentRuntime: { turn: async () => { throw err; } } });
+  const res = fakeRes();
+  await quiet(() => handler(fakeReq({ conversation: conv }), res, new URL('http://x/api/agent/turn')));
+  return res;
+}
+
+test('route: reason-specific messages, detail never leaked', async () => {
+  for (const reason of ['not_signed_in', 'network', 'model_unavailable', 'rate_limited', 'cli_incompatible', 'spawn_failed']) {
+    const res = await callRoute(new AgentError('agent_failed', 'x', { reason, detail: 'SECRET-proxy-user:pw' }));
+    assert.equal(res.status, 502);
+    assert.equal(res.body.error, 'agent_failed');
+    assert.equal(res.body.reason, reason);
+    assert.ok(res.body.message.length > 20);
+    assert.ok(!/try again or rephrase/i.test(res.body.message), reason);
+    assert.ok(!JSON.stringify(res.body).includes('SECRET'));
+  }
+  const res = await callRoute(new AgentError('agent_failed', 'x', { reason: 'network', detail: 'SECRET' }));
+  assert.match(res.body.message, /proxy/i);
+});
+
+test('route: agent_invalid_output and reason-less agent_failed messages', async () => {
+  let res = await callRoute(new AgentError('agent_invalid_output', 'bad'));
+  assert.match(res.body.message, /could not be understood/);
+  res = await callRoute(new AgentError('agent_failed', 'forced error'));
+  assert.equal(res.body.message, 'The agent could not process this request. Try again or rephrase.');
+  assert.ok(!('reason' in res.body));
+  res = await callRoute(new AgentError('agent_failed', 'x', { reason: 'cli_error', detail: 'd' }));
+  assert.match(res.body.message, /try again or rephrase/i);
+});
+
+test('route: logs one [agent] turn failed line with code, reason and detail', async () => {
+  const lines = [];
+  const origErr = console.error;
+  console.error = (...a) => lines.push(a.join(' '));
+  try {
+    const handler = createAgentRoutes({ agentRuntime: { turn: async () => { throw new AgentError('agent_failed', 'x', { reason: 'network', detail: 'exit=1 api_error=connection_failed' }); } } });
+    await handler(fakeReq({ conversation: conv }), fakeRes(), new URL('http://x/api/agent/turn'));
+  } finally { console.error = origErr; }
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^\[agent\] turn failed: code=agent_failed reason=network exit=1 api_error=connection_failed/);
 });

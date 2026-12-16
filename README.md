@@ -52,3 +52,17 @@ The automated tests use a fake agent. To check the real thing, make sure `claude
 4. Expect a trip summary; press Search and expect flight, hotel and activity results with markers on the map.
 5. Add offers to the trip and press Book. Expect a confirmation dialog; after Confirm, a `SIM-` reference marked as simulated. Nothing real is booked or paid.
 6. Open the Trips page: the booked trip is listed, also after a reload.
+
+### Troubleshooting the agent
+
+When a turn fails, the server log has one line, `[agent] turn failed: code=<code> reason=<reason> <detail>`, that names the cause. The page shows a matching message. The reasons:
+
+- `not_signed_in`: run `claude` once in a terminal and sign in.
+- `network`: the CLI could not reach the Claude API. Check your connection and `HTTPS_PROXY`. The server inherits `HTTPS_PROXY` from its environment, and a corporate proxy that refuses the tunnel (`ERR_PROXY_TUNNEL`) shows up as `reason=network`. Fix the proxy credentials or allow-list, or test with `echo hi | claude -p` in the same shell.
+- `model_unavailable`: check `CLAUDE_MODEL`, or unset it to use the CLI default.
+- `rate_limited`: wait a moment and try again.
+- `cli_incompatible`: update Claude Code.
+- `spawn_failed`: check `CLAUDE_CMD` and your Claude Code installation.
+- `cli_error` or no reason: read the detail in the log.
+
+A reply the app cannot parse is logged as `[agent] reply rejected …` with the start of the reply.

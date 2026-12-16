@@ -1,4 +1,5 @@
-// Stub Claude CLI. FAKE_CLAUDE_MODE: good | prose | retry | invalid | hang | fail.
+// Stub Claude CLI. FAKE_CLAUDE_MODE: good | prose | retry | invalid | hang | fail |
+// proxy | nologin | badmodel | badflag | busy0 | braces | fenced (failure envelopes mirror the real CLI).
 // Counter file FAKE_CLAUDE_COUNT tracks calls; FAKE_CLAUDE_STDIN receives the prompt.
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 
@@ -22,8 +23,20 @@ const turn = {
   summary: 'Lisbon trip',
 };
 const out = (result) => process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result }));
+function failEnv(fields, stderr = '') {
+  if (stderr) process.stderr.write(stderr);
+  process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', ...fields }));
+  process.exit(1);
+}
 if (mode === 'hang') setInterval(() => {}, 1000);
 else if (mode === 'fail') { process.stderr.write('boom'); process.exit(3); }
+else if (mode === 'proxy') failEnv({ api_error: 'connection_failed', api_error_status: null, result: "API Error: Couldn't connect through your proxy (ERR_PROXY_TUNNEL) — the proxy refused the tunnel" });
+else if (mode === 'nologin') failEnv({ api_error: 'no_credential', api_error_status: null, result: 'Not logged in · Please run /login' });
+else if (mode === 'badmodel') failEnv({ api_error: null, api_error_status: 404, result: "There's an issue with the selected model (x)." }, '[claude-code:unrecognized_model] {}');
+else if (mode === 'badflag') { process.stderr.write("error: unknown option '--x'"); process.exit(1); }
+else if (mode === 'busy0') process.stdout.write(JSON.stringify({ type: 'result', is_error: true, api_error_status: 529, result: 'Overloaded' }));
+else if (mode === 'braces') out(`Note {not json} then:\n${JSON.stringify(turn)}`);
+else if (mode === 'fenced') out('```json\n' + JSON.stringify(turn) + '\n```\nSee {details} above.');
 else if (mode === 'prose') out(`Sure! Here you go:\n${JSON.stringify(turn)}\nHope that helps {not json}`);
 else if (mode === 'invalid') out('{"kind":"nope"}');
 else if (mode === 'retry') out(n === 1 ? '{"kind":"nope"}' : JSON.stringify(turn));
