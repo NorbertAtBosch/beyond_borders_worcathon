@@ -1,0 +1,19 @@
+{
+  "data": [
+    { "offerId": "f1", "price": { "amount": 612.4, "currency": "EUR" }, "durationMinutes": 175,
+      "legs": [
+        { "segments": [{ "origin": "FRA", "destination": "LIS", "departureTime": "2027-03-10T07:15:00", "arrivalTime": "2027-03-10T09:10:00", "carrier": "TAP Air Portugal" }] },
+        { "segments": [{ "origin": "LIS", "destination": "FRA", "departureTime": "2027-03-14T18:00:00", "arrivalTime": "2027-03-14T22:05:00", "carrier": "TAP Air Portugal" }] }
+      ] },
+    { "offerId": "f2", "price": { "amount": 498, "currency": "EUR" }, "durationMinutes": 330,
+      "legs": [
+        { "segments": [
+          { "origin": "FRA", "destination": "MAD", "departureTime": "2027-03-10T06:00:00", "arrivalTime": "2027-03-10T08:40:00", "carrier": "Iberia" },
+          { "origin": "MAD", "destination": "LIS", "departureTime": "2027-03-10T10:30:00", "arrivalTime": "2027-03-10T11:00:00", "carrier": "Iberia" }
+        ] },
+        { "segments": [{ "origin": "LIS", "destination": "FRA", "departureTime": "2027-03-14T12:00:00", "arrivalTime": "2027-03-14T16:10:00", "carrier": "Iberia" }] }
+      ] },
+    { "offerId": "f3", "durationMinutes": 170,
+      "legs": [{ "segments": [{ "origin": "FRA", "destination": "LIS", "departureTime": "2027-03-10T13:00:00", "arrivalTime": "2027-03-10T14:50:00", "carrier": "Lufthansa" }] }] }
+  ]
+}

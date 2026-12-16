@@ -1,0 +1,3 @@
+event: message
+data: {"result":{"content":[{"type":"text","text":"Error: API request failed: 401 \n{\"error\":{\"code\":401,\"message\":\"unauthorized\"}}"}],"isError":true},"jsonrpc":"2.0","id":3}
+

@@ -100,7 +100,7 @@ export function throwIfAborted(signal) {
   }
 }
 
-export const PROVIDER_ERROR_CODES = Object.freeze(['consent_required', 'blocked', 'upstream_unavailable', 'rate_limited']);
+export const PROVIDER_ERROR_CODES = Object.freeze(['consent_required', 'blocked', 'upstream_unavailable', 'rate_limited', 'missing_api_key', 'unauthorized']);
 
 export function providerError(providerId, code, message) {
   const err = new Error(`${providerId}: ${message}`);

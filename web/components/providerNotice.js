@@ -5,6 +5,8 @@ export const PROVIDER_ERROR_TEXT = Object.freeze({
   blocked: 'blocked automated access (bot check). This app does not try to get around it.',
   upstream_unavailable: 'did not return results right now.',
   rate_limited: 'asked us to slow down. Try again in a few minutes.',
+  missing_api_key: 'has no API key set (for Nuitee: NUITEE_API_KEY). Set it and restart the app.',
+  unauthorized: 'rejected the API key (unauthorized). Check the key and restart the app.',
   adapter_timeout: 'took too long to answer.',
   read_only_violation: 'needed a request that read-only mode does not allow.',
   browser_missing: 'needs the Playwright browser: run npx playwright install chromium.',

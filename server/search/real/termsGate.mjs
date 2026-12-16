@@ -36,6 +36,18 @@ const GOOGLE_OWNER_EXCEPTION = Object.freeze({
 
 export const TERMS_REGISTRY = Object.freeze([
   Object.freeze({
+    providerId: 'nuitee',
+    access: 'licensed-api',
+    hosts: Object.freeze(['mcp.connect.nuitee.com']),
+    termsUrl: 'https://docs.nuitee.com/reference/mcp-for-ai-agents.md',
+    reviewedOn: '2026-12-16',
+    verdict: 'allowed',
+    license: 'Licensed API access with the account holder’s key (Nuitee Connect)',
+    attribution: 'Nuitee Connect',
+    credentialEnv: 'NUITEE_API_KEY',
+    notes: 'Search tools only; booking tools are refused by the client allow-list',
+  }),
+  Object.freeze({
     providerId: 'wikivoyage',
     hosts: Object.freeze(['en.wikivoyage.org']),
     termsUrl: 'https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use',
@@ -117,6 +129,13 @@ function assertOwnerException(providerId, ex) {
 export function assertTermsAllowed(providerId, registry = TERMS_REGISTRY) {
   const entry = registry.find((e) => e && e.providerId === providerId);
   if (!entry) throw notCleared(providerId, 'no registry entry');
+  if (entry.access === 'licensed-api') {
+    // Licensed API access is not scraping: no robots, owner-exception or consent rules, but a key is required.
+    if (entry.verdict !== 'allowed' || typeof entry.credentialEnv !== 'string' || !entry.credentialEnv.trim()
+      || entry.ownerException !== undefined || entry.consentPostHosts !== undefined || entry.robots !== undefined) {
+      throw notCleared(providerId, 'licensed-api entry malformed');
+    }
+  }
   if (!VERDICTS.includes(entry.verdict) || entry.verdict === 'blocked') {
     throw notCleared(providerId, `verdict ${entry.verdict}`);
   }

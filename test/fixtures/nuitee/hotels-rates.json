@@ -1,0 +1,19 @@
+{
+  "data": [
+    { "hotelId": "lp1", "roomTypes": [
+      { "roomTypeId": "r1", "offerId": "o1", "offerRetailRate": { "amount": 640.5, "currency": "EUR" }, "rates": [{ "name": "Double room", "boardName": "Room only" }] },
+      { "roomTypeId": "r2", "offerId": "o2", "offerRetailRate": { "amount": 580, "currency": "EUR" }, "rates": [{ "name": "Standard room", "boardName": "Breakfast included" }] }
+    ] },
+    { "hotelId": "lp2", "roomTypes": [
+      { "roomTypeId": "r3", "offerId": "o3", "offerRetailRate": { "amount": 900, "currency": "EUR" }, "rates": [{ "name": "Family suite", "boardName": "Room only" }] }
+    ] },
+    { "hotelId": "lp3", "roomTypes": [
+      { "roomTypeId": "r4", "offerId": "o4", "rates": [{ "name": "Unpriced room", "boardName": "Room only" }] }
+    ] }
+  ],
+  "hotels": [
+    { "id": "lp1", "name": "Alfama Garden Hotel", "latitude": 38.7139, "longitude": -9.1334, "address": "Rua das Escolas 12, Lisbon", "rating": 8.6 },
+    { "id": "lp2", "name": "Baixa Family Suites", "address": "Rua Augusta 100, Lisbon", "rating": 8.1 },
+    { "id": "lp3", "name": "Unpriced Inn", "latitude": 38.72, "longitude": -9.14, "address": "Rua Nova 1, Lisbon", "rating": 7 }
+  ]
+}

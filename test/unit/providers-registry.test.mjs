@@ -10,8 +10,8 @@ test('loadAdapters returns fixture and wikivoyage when configured', () => {
   for (const a of adapters) assertSearchAdapter(a);
 });
 
-test('default env returns google-flights and tripadvisor', () => {
-  assert.deepEqual(loadAdapters({}).map((a) => a.id), ['google-flights', 'tripadvisor']);
+test('default env returns only nuitee', () => {
+  assert.deepEqual(loadAdapters({}).map((a) => a.id), ['nuitee']);
 });
 
 test('wikivoyage still selectable', () => {
@@ -47,5 +47,16 @@ test('consent_required code from an adapter surfaces in errors', async () => {
 test('ADAPTER_FACTORIES includes every real provider factory', () => {
   for (const key of Object.keys(REAL_PROVIDER_FACTORIES)) assert.ok(Object.hasOwn(ADAPTER_FACTORIES, key), key);
   assert.ok(Object.hasOwn(ADAPTER_FACTORIES, 'fixture'));
-  for (const id of ['wikivoyage', 'google-flights', 'tripadvisor']) assert.ok(Object.hasOwn(ADAPTER_FACTORIES, id), id);
+  for (const id of ['wikivoyage', 'google-flights', 'tripadvisor', 'nuitee']) assert.ok(Object.hasOwn(ADAPTER_FACTORIES, id), id);
+});
+
+test('nuitee without a key: error surfaces and the sample fallback fills every kind', async () => {
+  const { searchWithFallback } = await import('../../server/search/registry.mjs');
+  const { createNuiteeAdapter } = await import('../../server/search/real/nuitee.mjs');
+  const { createFixtureAdapter } = await import('../../server/search/fixtureAdapter.mjs');
+  const request = { destination: 'Lisbon', origin: 'Frankfurt', startDate: '2027-05-01', endDate: '2027-05-05', travellers: { adults: 1, children: 0 }, interests: [] };
+  const r = await searchWithFallback(createRegistry([createNuiteeAdapter({ env: {} })]), request, { fallback: createFixtureAdapter() });
+  assert.equal(r.errors[0].code, 'missing_api_key');
+  assert.deepEqual([...r.fallback.kinds].sort(), ['activity', 'flight', 'hotel']);
+  assert.equal(r.fallback.reasons[0].code, 'missing_api_key');
 });

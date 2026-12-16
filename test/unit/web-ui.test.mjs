@@ -155,6 +155,14 @@ test('providerNotices names each failing provider and labels sample data', async
   assert.equal(isSample({ providerId: 'google-flights', details: {} }), false);
 });
 
+test('providerNotices words the Nuitee key errors', async () => {
+  const { providerNotices } = await import('../../web/components/providerNotice.js');
+  const text = (code) => providerNotices({ errors: [{ providerId: 'nuitee', label: 'Nuitee Connect', code }] }).failures[0].text;
+  assert.match(text('missing_api_key'), /^Nuitee Connect: has no API key set/);
+  assert.match(text('unauthorized'), /^Nuitee Connect: rejected the API key/);
+  assert.match(text('rate_limited'), /^Nuitee Connect: asked us to slow down/);
+});
+
 test('shouldAutoSearch truth table', () => {
   const t = { kind: 'ready', request: { destination: 'Lisbon' } };
   const base = { turn: t, results: null, busy: false, error: '', startedFor: null };

@@ -14,4 +14,6 @@ if errorlevel 1 (
 )
 rem To route the app's outbound traffic through a local proxy, uncomment:
 rem set APP_PROXY_URL=http://localhost:3128
+rem To search Nuitee Connect, set your own key (never commit it):
+rem set NUITEE_API_KEY=
 call npm start

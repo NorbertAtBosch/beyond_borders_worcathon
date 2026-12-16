@@ -17,7 +17,7 @@ export function createRegistry(adapters) {
 }
 
 /** Providers used when `TRAVEL_PROVIDERS` is unset. */
-export const DEFAULT_PROVIDERS = Object.freeze(['google-flights', 'tripadvisor']);
+export const DEFAULT_PROVIDERS = Object.freeze(['nuitee']);
 
 /**
  * Configured provider ids: `TRAVEL_PROVIDERS` split on commas, else the defaults.
@@ -45,7 +45,7 @@ export function loadFallback(env = process.env) {
 }
 
 /**
- * Build adapters from `TRAVEL_PROVIDERS` (default google-flights,tripadvisor).
+ * Build adapters from `TRAVEL_PROVIDERS` (default nuitee).
  * @param {Record<string,string|undefined>} [env]
  */
 export function loadAdapters(env = process.env) {
