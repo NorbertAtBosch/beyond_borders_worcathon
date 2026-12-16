@@ -1,9 +1,11 @@
 import { assertOffer, assertSearchAdapter } from './SearchAdapter.mjs';
 import { createFixtureAdapter } from './fixtureAdapter.mjs';
+import { REAL_PROVIDER_FACTORIES } from './real/index.mjs';
 
 /** Adapter factories keyed by provider id. */
 export const ADAPTER_FACTORIES = {
   fixture: () => createFixtureAdapter(),
+  ...REAL_PROVIDER_FACTORIES,
 };
 
 /**

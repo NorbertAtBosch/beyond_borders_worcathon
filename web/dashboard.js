@@ -1,4 +1,5 @@
 import { geocode } from './api.js';
+import { attributionOf } from './components/attribution.js';
 import { createMap } from './components/map.js';
 import { loadTrips, deleteTrip, getTrip, takeStoreNotice } from './store/trips.js';
 
@@ -119,9 +120,14 @@ export function mountDashboard(root) {
     const mapEl = el('div', { className: 'map', testid: 'map' });
     const items = el('ul', { className: 'trip-items' });
     for (const o of trip.offers || []) {
-      items.append(
-        el('li', {}, `${o.title} (${o.kind}) – ${Number(o.price?.amount ?? 0).toFixed(2)} ${o.price?.currency ?? ''}`),
-      );
+      const li = el('li', {}, `${o.title} (${o.kind}) – ${Number(o.price?.amount ?? 0).toFixed(2)} ${o.price?.currency ?? ''}`);
+      const attr = attributionOf(o);
+      if (attr) {
+        li.append(' ');
+        if (attr.href) li.append(el('a', { href: attr.href, target: '_blank', rel: 'noopener noreferrer' }, attr.text));
+        else li.append(el('span', {}, attr.text));
+      }
+      items.append(li);
     }
     const detail = el(
       'section',

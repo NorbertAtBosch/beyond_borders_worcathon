@@ -24,9 +24,23 @@ The app listens on http://127.0.0.1:4173 only.
 | `CLAUDE_CMD` | `claude` | Claude CLI command |
 | `CLAUDE_MODEL` | CLI default | Model passed to the CLI |
 | `TRAVEL_AGENT_RUNTIME` | `claude` | `claude` or `fake` |
-| `TRAVEL_PROVIDERS` | `fixture` | Comma-separated search providers |
+| `TRAVEL_PROVIDERS` | `fixture` | Comma-separated search providers, e.g. `fixture,wikivoyage` |
 | `TRAVEL_GEOCODER` | `nominatim` | `nominatim` or `fixture` |
 | `NOMINATIM_URL` | public Nominatim | Geocoder base URL |
+
+## Real providers
+
+Set `TRAVEL_PROVIDERS=fixture,wikivoyage` to add the Wikivoyage activities provider. The default stays `fixture`.
+
+- Real providers are read-only: they only issue GET requests, and any other request is blocked.
+- Offers without a price are skipped, and sites that need a cookie-consent click are excluded (they report `consent_required`).
+- Attribution is required: each offer carries `details.attribution`, which the chat UI shows. Keep it.
+
+To add a site (flights and hotels only after a named site passes the terms gate):
+
+1. Run the site through the terms gate (`server/search/real/termsGate.mjs`) and proceed only if it passes.
+2. Build the adapter in `server/search/real/` with the shared kit, and test it with the adapter contract and a saved fixture page.
+3. Register its factory in `server/search/real/index.mjs`.
 
 ## Manual check with the real Claude CLI
 
