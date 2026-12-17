@@ -13,6 +13,10 @@ On Windows run `start.cmd` (needs Node.js 20+; the `claude` CLI is needed for th
 
 The app listens on http://127.0.0.1:4173 only.
 
+With corporate proxy, e.g. using px:
+
+$env:APP_PROXY_URL = "http://localhost:3128"; .\start.cmd
+
 ## Test
 
     npm test            # unit + integration
